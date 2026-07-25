@@ -17,7 +17,7 @@ const settingsLinks: SettingsLink[] = [
   { to: '/settings/measurement-fields', label: 'Measurement Setup', description: 'Configure measurement fields, units, ranges, and required values.', icon: Ruler, status: 'ready' },
   { to: '/settings/garments', label: 'Garment Types', description: 'Create, sort, archive, and restore configurable garments.', icon: Shirt, status: 'ready' },
   { to: '/settings/style-fields', label: 'Style Fields', description: 'Configure style options such as collar, cuff, pocket, fit, and finishing.', icon: SlidersHorizontal, status: 'ready' },
-  { label: 'Staff', description: 'Invite and manage owner, manager, staff, cutter, tailor, and viewer access.', icon: UsersRound, status: 'planned' },
+  { to: '/settings/staff', label: 'Staff & Access', description: 'Assign existing Supabase users, roles, and active status for this shop.', icon: UsersRound, status: 'ready' },
   { to: '/settings/shop-profile', label: 'Shop Profile', description: `${appBrand.name}, phone, address, logo URL, and receipt identity.`, icon: Store, status: 'ready' },
   { to: '/settings/sms', label: 'SMS Settings', description: 'Edit order SMS templates while provider credentials stay in Supabase Edge Function secrets.', icon: MessageSquare, status: 'ready' },
   { label: 'Print Settings', description: 'Customer token, production copy, and store copy preferences.', icon: Printer, status: 'planned' },
@@ -26,7 +26,7 @@ const settingsLinks: SettingsLink[] = [
 
 export function SettingsPage() {
   return (
-    <PageScaffold icon={Settings} title="Settings" description="Configure Faabrico profile, design, measurement, garment, style, staff, print, and backup settings for this shop.">
+    <PageScaffold icon={Settings} title="Settings" description="Configure Faabrico profile, design, measurement, garment, style, staff access, print, and backup settings for this shop.">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {settingsLinks.map((item) => (
           <SettingsCard key={item.label} item={item} />
@@ -63,3 +63,4 @@ function SettingsCard({ item }: { item: SettingsLink }) {
     </Link>
   );
 }
+

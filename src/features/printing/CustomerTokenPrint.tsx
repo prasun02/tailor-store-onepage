@@ -16,7 +16,7 @@ export function CustomerTokenPrint({ detail, shop }: CustomerTokenPrintProps) {
 
   return (
     <section className="print-document customer-token" data-testid="customer-token-copy">
-      <PrintHeader shop={brand} title="Customer Token Copy" subtitle="Delivery receipt" orderNumber={order.order_number} />
+      <PrintHeader shop={brand} title="Customer Copy" subtitle="Delivery receipt" orderNumber={order.order_number} />
 
       <div className="print-section print-meta-grid">
         <Meta label="Customer" value={customer?.name ?? 'Unknown customer'} />
@@ -96,3 +96,4 @@ function AmountRow({ label, value, strong = false }: { label: string; value: str
     </div>
   );
 }
+

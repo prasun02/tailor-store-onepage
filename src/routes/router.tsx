@@ -1,4 +1,4 @@
-﻿import type { ComponentType } from 'react';
+import type { ComponentType } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { AuthenticatedLayout } from '../layouts/AuthenticatedLayout';
@@ -6,12 +6,16 @@ import { PublicLayout } from '../layouts/PublicLayout';
 import { ConfigurationErrorPage } from '../pages/ConfigurationErrorPage';
 import type { ShopRole } from '../types/database';
 import {
-  ADMIN_ROLES,
+  BUSINESS_MANAGEMENT_ROLES,
   CUSTOMER_TOKEN_PRINT_ROLES,
+  DASHBOARD_ROLES,
   ORDER_ENTRY_ROLES,
+  PAYMENT_ROLES,
   PRODUCTION_PRINT_ROLES,
   PRODUCTION_ROLES,
+  REPORT_ROLES,
   SEARCH_DELIVERY_ROLES,
+  SETTINGS_ROLES,
   STORE_PRINT_ROLES,
 } from '../utils/authorization';
 import { RequireAuth, RequireConfiguration, RequireRole, RequireShop, RoleHomeRedirect } from './RouteGuards';
@@ -96,35 +100,35 @@ export const router = createBrowserRouter([
     errorElement: <ErrorBoundary />,
     children: [
       { index: true, element: <RoleHomeRedirect /> },
-      { path: 'dashboard', lazy: protectedPageModule(() => import('../pages/DashboardPage'), 'DashboardPage', ADMIN_ROLES) },
-      { path: 'customers', lazy: protectedPageModule(() => import('../pages/CustomersPage'), 'CustomersPage', ADMIN_ROLES) },
-      { path: 'customers/new', lazy: protectedPageModule(() => import('../pages/NewCustomerPage'), 'NewCustomerPage', ADMIN_ROLES) },
+      { path: 'dashboard', lazy: protectedPageModule(() => import('../pages/DashboardPage'), 'DashboardPage', DASHBOARD_ROLES) },
+      { path: 'customers', lazy: protectedPageModule(() => import('../pages/CustomersPage'), 'CustomersPage', BUSINESS_MANAGEMENT_ROLES) },
+      { path: 'customers/new', lazy: protectedPageModule(() => import('../pages/NewCustomerPage'), 'NewCustomerPage', BUSINESS_MANAGEMENT_ROLES) },
       {
         path: 'customers/:customerId/edit',
-        lazy: protectedPageModule(() => import('../pages/EditCustomerPage'), 'EditCustomerPage', ADMIN_ROLES),
+        lazy: protectedPageModule(() => import('../pages/EditCustomerPage'), 'EditCustomerPage', BUSINESS_MANAGEMENT_ROLES),
       },
       {
         path: 'customers/:customerId/measurements',
-        lazy: protectedPageModule(() => import('../pages/CustomerMeasurementsPage'), 'CustomerMeasurementsPage', ADMIN_ROLES),
+        lazy: protectedPageModule(() => import('../pages/CustomerMeasurementsPage'), 'CustomerMeasurementsPage', BUSINESS_MANAGEMENT_ROLES),
       },
       {
         path: 'customers/:customerId/measurements/new',
-        lazy: protectedPageModule(() => import('../pages/NewCustomerMeasurementPage'), 'NewCustomerMeasurementPage', ADMIN_ROLES),
+        lazy: protectedPageModule(() => import('../pages/NewCustomerMeasurementPage'), 'NewCustomerMeasurementPage', BUSINESS_MANAGEMENT_ROLES),
       },
       {
         path: 'customers/:customerId/measurements/:measurementId',
         lazy: protectedPageModule(
           () => import('../pages/CustomerMeasurementDetailPage'),
           'CustomerMeasurementDetailPage',
-          ADMIN_ROLES,
+          BUSINESS_MANAGEMENT_ROLES,
         ),
       },
       {
         path: 'customers/:customerId',
-        lazy: protectedPageModule(() => import('../pages/CustomerProfilePage'), 'CustomerProfilePage', ADMIN_ROLES),
+        lazy: protectedPageModule(() => import('../pages/CustomerProfilePage'), 'CustomerProfilePage', BUSINESS_MANAGEMENT_ROLES),
       },
-      { path: 'measurements', lazy: protectedPageModule(() => import('../pages/MeasurementsPage'), 'MeasurementsPage', ADMIN_ROLES) },
-      { path: 'orders', lazy: protectedPageModule(() => import('../pages/OrdersPage'), 'OrdersPage', ADMIN_ROLES) },
+      { path: 'measurements', lazy: protectedPageModule(() => import('../pages/MeasurementsPage'), 'MeasurementsPage', BUSINESS_MANAGEMENT_ROLES) },
+      { path: 'orders', lazy: protectedPageModule(() => import('../pages/OrdersPage'), 'OrdersPage', BUSINESS_MANAGEMENT_ROLES) },
       { path: 'orders/new', lazy: protectedPageModule(() => import('../pages/NewOrderPage'), 'NewOrderPage', ORDER_ENTRY_ROLES) },
       { path: 'entry/new-order', element: protectedRedirect('/orders/new', ORDER_ENTRY_ROLES) },
       { path: 'orders/:orderId/success', lazy: protectedPageModule(() => import('../pages/OrderSuccessPage'), 'OrderSuccessPage', CUSTOMER_TOKEN_PRINT_ROLES) },
@@ -145,49 +149,53 @@ export const router = createBrowserRouter([
         lazy: protectedPageModule(() => import('../pages/OrderPrintPage'), 'AllCopiesPrintPage', STORE_PRINT_ROLES),
       },
       { path: 'orders/:orderId', lazy: protectedPageModule(() => import('../pages/OrderDetailPage'), 'OrderDetailPage', CUSTOMER_TOKEN_PRINT_ROLES) },
-      { path: 'orders/:orderId/edit', lazy: protectedPageModule(() => import('../pages/EditOrderPage'), 'EditOrderPage', ADMIN_ROLES) },
+      { path: 'orders/:orderId/edit', lazy: protectedPageModule(() => import('../pages/EditOrderPage'), 'EditOrderPage', BUSINESS_MANAGEMENT_ROLES) },
       {
         path: 'orders/:orderId/payment',
-        lazy: protectedPageModule(() => import('../pages/OrderPaymentPage'), 'OrderPaymentPage', ADMIN_ROLES),
+        lazy: protectedPageModule(() => import('../pages/OrderPaymentPage'), 'OrderPaymentPage', PAYMENT_ROLES),
       },
       { path: 'token-search', lazy: protectedPageModule(() => import('../pages/TokenSearchPage'), 'TokenSearchPage', SEARCH_DELIVERY_ROLES) },
       { path: 'search', element: protectedRedirect('/token-search', SEARCH_DELIVERY_ROLES) },
       { path: 'production', lazy: protectedPageModule(() => import('../pages/ProductionPage'), 'ProductionPage', PRODUCTION_ROLES) },
       { path: 'deliveries', lazy: protectedPageModule(() => import('../pages/DeliveriesPage'), 'DeliveriesPage', SEARCH_DELIVERY_ROLES) },
-      { path: 'payments', lazy: protectedPageModule(() => import('../pages/PaymentsDuePage'), 'PaymentsDuePage', ADMIN_ROLES) },
-      { path: 'reports', lazy: protectedPageModule(() => import('../pages/ReportsPage'), 'ReportsPage', ADMIN_ROLES) },
-      { path: 'settings', lazy: protectedPageModule(() => import('../pages/SettingsPage'), 'SettingsPage', ADMIN_ROLES) },
+      { path: 'payments', lazy: protectedPageModule(() => import('../pages/PaymentsDuePage'), 'PaymentsDuePage', PAYMENT_ROLES) },
+      { path: 'reports', lazy: protectedPageModule(() => import('../pages/ReportsPage'), 'ReportsPage', REPORT_ROLES) },
+      { path: 'settings', lazy: protectedPageModule(() => import('../pages/SettingsPage'), 'SettingsPage', SETTINGS_ROLES) },
+      {
+        path: 'settings/staff',
+        lazy: protectedPageModule(() => import('../pages/StaffAccessSettingsPage'), 'StaffAccessSettingsPage', SETTINGS_ROLES),
+      },
       {
         path: 'settings/shop-profile',
-        lazy: protectedPageModule(() => import('../pages/ShopProfileSettingsPage'), 'ShopProfileSettingsPage', ADMIN_ROLES),
+        lazy: protectedPageModule(() => import('../pages/ShopProfileSettingsPage'), 'ShopProfileSettingsPage', SETTINGS_ROLES),
       },
       {
         path: 'settings/sms',
-        lazy: protectedPageModule(() => import('../pages/SmsSettingsPage'), 'SmsSettingsPage', ADMIN_ROLES),
+        lazy: protectedPageModule(() => import('../pages/SmsSettingsPage'), 'SmsSettingsPage', SETTINGS_ROLES),
       },
       {
         path: 'settings/backup',
-        lazy: protectedPageModule(() => import('../pages/BackupCentrePage'), 'BackupCentrePage', ADMIN_ROLES),
+        lazy: protectedPageModule(() => import('../pages/BackupCentrePage'), 'BackupCentrePage', SETTINGS_ROLES),
       },
       {
         path: 'settings/garments',
-        lazy: protectedPageModule(() => import('../pages/GarmentSettingsPage'), 'GarmentSettingsPage', ADMIN_ROLES),
+        lazy: protectedPageModule(() => import('../pages/GarmentSettingsPage'), 'GarmentSettingsPage', SETTINGS_ROLES),
       },
       {
         path: 'settings/garments/:garmentId',
-        lazy: protectedPageModule(() => import('../pages/GarmentDetailPage'), 'GarmentDetailPage', ADMIN_ROLES),
+        lazy: protectedPageModule(() => import('../pages/GarmentDetailPage'), 'GarmentDetailPage', SETTINGS_ROLES),
       },
       {
         path: 'settings/measurement-fields',
-        lazy: protectedPageModule(() => import('../pages/MeasurementFieldsSettingsPage'), 'MeasurementFieldsSettingsPage', ADMIN_ROLES),
+        lazy: protectedPageModule(() => import('../pages/MeasurementFieldsSettingsPage'), 'MeasurementFieldsSettingsPage', SETTINGS_ROLES),
       },
       {
         path: 'settings/style-fields',
-        lazy: protectedPageModule(() => import('../pages/StyleFieldsSettingsPage'), 'StyleFieldsSettingsPage', ADMIN_ROLES),
+        lazy: protectedPageModule(() => import('../pages/StyleFieldsSettingsPage'), 'StyleFieldsSettingsPage', SETTINGS_ROLES),
       },
       {
         path: 'settings/designs',
-        lazy: protectedPageModule(() => import('../pages/DesignLibrarySettingsPage'), 'DesignLibrarySettingsPage', ADMIN_ROLES),
+        lazy: protectedPageModule(() => import('../pages/DesignLibrarySettingsPage'), 'DesignLibrarySettingsPage', SETTINGS_ROLES),
       },
     ],
   },

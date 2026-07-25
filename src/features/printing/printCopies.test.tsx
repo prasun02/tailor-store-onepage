@@ -121,7 +121,7 @@ const detail: OrderDetail = {
 };
 
 describe('print copies', () => {
-  it('renders a customer token with branding, payment summary, and no full measurements or style details', () => {
+  it('renders a customer copy with branding, payment summary, and no full measurements or style details', () => {
     render(<CustomerTokenPrint detail={detail} shop={shop} />);
 
     expect(screen.getByTestId('customer-token-copy')).toBeInTheDocument();
@@ -239,5 +239,6 @@ describe('print copies', () => {
     expect(screen.getByText('Skipped')).toBeInTheDocument();
   });
 });
+
 
 

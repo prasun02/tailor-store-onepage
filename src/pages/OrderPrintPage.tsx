@@ -14,7 +14,7 @@ import { useShop } from '../features/shop/shopContext';
 type PrintMode = 'customer-token' | 'production-copy' | 'store-copy' | 'all';
 
 const copyLabels: Record<PrintMode, string> = {
-  'customer-token': 'Customer Token',
+  'customer-token': 'Customer Copy',
   'production-copy': 'Production Copy',
   'store-copy': 'Store Copy',
   all: 'All Copies',
@@ -84,7 +84,7 @@ function OrderPrintPage({ mode }: { mode: PrintMode }) {
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100"
               >
                 <FileDown aria-hidden="true" className="h-4 w-4" />
-                Save Customer Token as PDF
+                Save Customer Copy as PDF
               </button>
             ) : null}
             <Link
@@ -107,3 +107,4 @@ function OrderPrintPage({ mode }: { mode: PrintMode }) {
     </div>
   );
 }
+

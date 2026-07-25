@@ -76,10 +76,11 @@ describe('OrderSuccessPage', () => {
     expect(screen.getByText(/ORD-202607-00001/i)).toBeInTheDocument();
     expect(screen.getByText('Nila Akter')).toBeInTheDocument();
     expect(screen.getByText(/Due Amount:/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /print customer token/i })).toHaveAttribute('href', '/orders/order-1/print/customer-token?autoprint=1');
+    expect(screen.getByRole('link', { name: /print customer copy/i })).toHaveAttribute('href', '/orders/order-1/print/customer-token?autoprint=1');
     expect(screen.getByRole('link', { name: /print production copy/i })).toHaveAttribute('href', '/orders/order-1/print/production-copy?autoprint=1');
     expect(screen.getByRole('link', { name: /print store copy/i })).toHaveAttribute('href', '/orders/order-1/print/store-copy?autoprint=1');
     expect(screen.getByRole('link', { name: /open order detail/i })).toHaveAttribute('href', '/orders/order-1');
     expect(screen.getByRole('link', { name: /create new order/i })).toHaveAttribute('href', '/orders/new');
   });
 });
+

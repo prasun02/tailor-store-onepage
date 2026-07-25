@@ -370,11 +370,11 @@ function PrintCopiesPanel({ orderId, currentRole }: { orderId: string; currentRo
         </div>
         <Link to={`/orders/${orderId}/print/customer-token`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100">
           <FileText aria-hidden="true" className="h-4 w-4" />
-          Open Customer Token Preview
+          Open Customer Copy Preview
         </Link>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {hasAnyRole(currentRole, CUSTOMER_TOKEN_PRINT_ROLES) ? <PrintCopyLink to={`/orders/${orderId}/print/customer-token?autoprint=1`} icon={ReceiptText} label="Customer Token" primary /> : null}
+        {hasAnyRole(currentRole, CUSTOMER_TOKEN_PRINT_ROLES) ? <PrintCopyLink to={`/orders/${orderId}/print/customer-token?autoprint=1`} icon={ReceiptText} label="Customer Copy" primary /> : null}
         {hasAnyRole(currentRole, PRODUCTION_PRINT_ROLES) ? <PrintCopyLink to={`/orders/${orderId}/print/production-copy?autoprint=1`} icon={Scissors} label="Production Copy" /> : null}
         {hasAnyRole(currentRole, STORE_PRINT_ROLES) ? <PrintCopyLink to={`/orders/${orderId}/print/store-copy?autoprint=1`} icon={Printer} label="Store Copy" /> : null}
         {hasAnyRole(currentRole, STORE_PRINT_ROLES) ? <PrintCopyLink to={`/orders/${orderId}/print/all?autoprint=1`} icon={FileText} label="Print All Copies" /> : null}
@@ -461,6 +461,7 @@ function ReferenceImage({ src, alt, emptyText }: { src: string | null; alt: stri
     </div>
   );
 }
+
 
 
 

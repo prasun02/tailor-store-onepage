@@ -44,7 +44,7 @@ export function OrderSuccessPage() {
       <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-panel">
         <h2 className="text-base font-semibold text-slate-950">Quick actions</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <QuickAction to={`/orders/${order.id}/print/customer-token?autoprint=1`} icon={ReceiptText} label="Print Customer Token" primary />
+          <QuickAction to={`/orders/${order.id}/print/customer-token?autoprint=1`} icon={ReceiptText} label="Print Customer Copy" primary />
           <QuickAction to={`/orders/${order.id}/print/production-copy?autoprint=1`} icon={Scissors} label="Print Production Copy" />
           <QuickAction to={`/orders/${order.id}/print/store-copy?autoprint=1`} icon={Printer} label="Print Store Copy" />
           <QuickAction to={`/orders/${order.id}`} icon={ClipboardList} label="Open Order Detail" />
@@ -103,3 +103,4 @@ function QuickAction({
     </Link>
   );
 }
+

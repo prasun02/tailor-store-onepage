@@ -407,7 +407,7 @@ export function NewOrderPage() {
           <div className="min-w-0 text-center sm:text-left">
             <h1 className="text-xl font-semibold text-slate-950">New Order</h1>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
-              Bespoke tailoring order and production desk for customer, garment, design, measurement, payment, and print token workflow.
+              {appBrand.subtitle}
             </p>
           </div>
           <button
@@ -570,7 +570,7 @@ export function NewOrderPage() {
   );
 }
 
-function CustomerStep({
+export function CustomerStep({
   search,
   setSearch,
   selectedCustomer,
@@ -597,8 +597,6 @@ function CustomerStep({
 }) {
   return (
     <div className="space-y-5">
-      <StepHeader description="Search an existing customer first, or enter a new customer with required mobile number." />
-
       <label className="relative block max-w-xl">
         <span className="sr-only">Search customers</span>
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -806,8 +804,6 @@ export function DesignSelectionStep({
 
   return (
     <div className="space-y-5">
-      <StepHeader description="Choose built-in visual style details for each selected garment." />
-
       {items.map((item, index) => {
         const garment = garments.find((entry) => entry.id === item.garmentTypeId);
         const designEntries = designSelectionEntriesFromSnapshot(item.designSnapshot);
@@ -901,7 +897,6 @@ export function StyleOptionsStep({
 
   return (
     <div className="space-y-5">
-      <StepHeader description="Select the garment style choices after design selection and before measurement entry." />
       <StepItemPager currentIndex={safeIndex} itemCount={items.length} onIndexChange={setActiveItemIndex} />
       <StyleOptionsItemEditor
         item={item}
@@ -1008,7 +1003,6 @@ export function MeasurementStep({
 
   return (
     <div className="space-y-5">
-      <StepHeader description="Enter garment-specific measurements with the selected design summary visible." />
       <StepItemPager currentIndex={safeIndex} itemCount={items.length} onIndexChange={setActiveItemIndex} />
       <MeasurementItemEditor
         item={item}
@@ -1048,7 +1042,7 @@ function MeasurementItemEditor({
   const garmentMeasurements = measurements.filter((measurement) => measurement.garment_type_id === item.garmentTypeId);
   const selectedMeasurement = garmentMeasurements.find((measurement) => measurement.id === item.measurementSetId);
   const itemErrorPrefix = `items.${index}`;
-  const measurementFields = measurementFieldsQuery.data ?? [];
+  const measurementFields = measurementFieldsForGarment(garment?.name, item.garmentTypeId, item.measurementUnit, measurementFieldsQuery.data ?? []);
 
   return (
     <section className="space-y-4 rounded-lg border border-brand-200 bg-white p-4 shadow-panel">
@@ -1204,7 +1198,6 @@ export function FabricReferenceStep({
 
   return (
     <div className="space-y-5">
-      <StepHeader description="Add the actual customer-selected cloth reference after measurements. Design samples and fabric references stay separate." />
       <StepItemPager currentIndex={safeIndex} itemCount={items.length} onIndexChange={setActiveItemIndex} />
       <FabricReferenceItemEditor
         item={item}
@@ -1315,6 +1308,81 @@ function stylePlaceholder(label: string): string {
 
 function measurementPlaceholder(label: string): string {
   return `Enter ${label.toLowerCase()} size`;
+}
+
+type MeasurementFieldTemplate = {
+  fieldKey: string;
+  label: string;
+};
+
+function measurementFieldsForGarment(
+  garmentName: string | undefined,
+  garmentTypeId: string,
+  unit: MeasurementUnit,
+  configuredFields: MeasurementField[],
+): MeasurementField[] {
+  const templates = fallbackMeasurementTemplates(garmentName);
+  const configuredKeys = new Set(
+    configuredFields.flatMap((field) => [normalizedMeasurementToken(field.field_key), normalizedMeasurementToken(field.label)]),
+  );
+  const fallbackFields = templates
+    .filter((template) => !configuredKeys.has(normalizedMeasurementToken(template.fieldKey)) && !configuredKeys.has(normalizedMeasurementToken(template.label)))
+    .map((template, index): MeasurementField => ({
+      id: `builtin-${garmentTypeId || 'garment'}-${template.fieldKey}`,
+      shop_id: 'builtin',
+      garment_type_id: garmentTypeId,
+      label: template.label,
+      label_bn: null,
+      field_key: template.fieldKey,
+      field_type: 'number',
+      unit,
+      placeholder: template.label,
+      help_text: null,
+      minimum_value: 0,
+      maximum_value: 120,
+      step_value: 0.25,
+      is_required: false,
+      sort_order: 1000 + index,
+      is_active: true,
+      created_at: '',
+      updated_at: '',
+      deleted_at: null,
+    }));
+
+  return [...configuredFields, ...fallbackFields];
+}
+
+function fallbackMeasurementTemplates(garmentName: string | undefined): MeasurementFieldTemplate[] {
+  const family = garmentDesignFamilyFromName(garmentName ?? '');
+
+  if (family === 'shirt') {
+    return fields(['Neck', 'Chest', 'Waist', 'Hip', 'Shoulder', 'Sleeve Length', 'Shirt Length', 'Armhole', 'Bicep', 'Wrist', 'Cuff', 'Back Length', 'Front Length']);
+  }
+
+  if (family === 'suit') {
+    return [
+      ...fields(['Jacket Chest', 'Jacket Waist', 'Jacket Hip', 'Jacket Shoulder', 'Jacket Length', 'Jacket Sleeve Length', 'Jacket Bicep', 'Jacket Wrist', 'Jacket Neck', 'Jacket Back Length', 'Jacket Front Length']),
+      ...fields(['Trouser Waist', 'Trouser Hip', 'Trouser Thigh', 'Trouser Knee', 'Trouser Bottom', 'Trouser Inseam', 'Trouser Outseam', 'Trouser Rise']),
+    ];
+  }
+
+  if (family === 'pant') {
+    return fields(['Waist', 'Hip', 'Thigh', 'Knee', 'Bottom', 'Inseam', 'Outseam', 'Rise']);
+  }
+
+  if (family === 'panjabi') {
+    return fields(['Length', 'Chest', 'Waist', 'Hip', 'Shoulder', 'Sleeve Length', 'Armhole', 'Bicep', 'Wrist', 'Neck', 'Side Slit Length', 'Bottom Width']);
+  }
+
+  return fields(['Length', 'Chest', 'Waist', 'Hip', 'Shoulder', 'Sleeve Length']);
+}
+
+function fields(labels: string[]): MeasurementFieldTemplate[] {
+  return labels.map((label) => ({ fieldKey: normalizedMeasurementToken(label), label }));
+}
+
+function normalizedMeasurementToken(value: string): string {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 }
 function FabricReferenceSection({
   item,
@@ -1533,22 +1601,10 @@ function NewMeasurementEditor({
             { value: 'cm', label: 'Centimeters' },
           ]}
         />
-        <TextField label="Measurement notes" placeholder="Example: Shoulder slightly relaxed, keep sleeve comfortable" value={item.measurementNotes ?? ''} onChange={(event) => onUpdate({ measurementNotes: event.target.value })} />
       </div>
 
-      <section className="mt-4 rounded-lg border border-brand-200 bg-brand-50 p-3">
-        <h3 className="text-sm font-semibold text-slate-950">Measurement focus from selected design</h3>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {guidance.notes.map((note) => (
-            <span key={note} className="rounded-full border border-brand-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">
-              {note}
-            </span>
-          ))}
-        </div>
-      </section>
-
       {isLoading ? <p className="mt-3 text-sm text-slate-500">Loading measurement fields...</p> : null}
-      {!isLoading && fields.length === 0 ? <p className="mt-3 text-sm text-slate-500">No configured fields for this garment. Enter notes or configure fields in Settings.</p> : null}
+      {!isLoading && fields.length === 0 ? <p className="mt-3 text-sm text-slate-500">No measurement fields available for this garment.</p> : null}
       {error ? <p className="mt-3 text-sm font-medium text-red-600">{error}</p> : null}
       {orderedFields.length > 0 ? (
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -1661,7 +1717,6 @@ export function PreviewGarmentStep({
 }) {
   return (
     <div className="space-y-5">
-      <StepHeader description="Review visual design selections, measurements, cloth references, and practical notes with the customer." />
       {items.map((item, index) => {
         const garment = garments.find((entry) => entry.id === item.garmentTypeId);
         const design = designs.find((entry) => entry.id === item.designId) ?? null;
@@ -1746,8 +1801,6 @@ export function PaymentDeliveryStep({
 
   return (
     <div className="space-y-5">
-      <StepHeader description="Set pricing, assignment, dates, payment, and production priority after design, measurements, and fabric reference." />
-
       <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="font-semibold text-slate-950">Garment Pricing & Assignment</h2>
         {values.items.map((item, index) => {
@@ -1831,8 +1884,6 @@ export function FinalPreviewStep({
 }) {
   return (
     <div className="space-y-5">
-      <StepHeader description="Review the professional Faabrico tailoring sheet before confirming the order." />
-
       <article className="mx-auto max-w-5xl rounded-lg border border-slate-300 bg-white p-5 text-slate-950 shadow-sm" data-testid="final-one-page-preview">
         <header className="flex flex-col gap-4 border-b-2 border-brand-900 pb-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 gap-3">
@@ -2037,11 +2088,6 @@ function SelectBox({
   );
 }
 
-function StepHeader({ description }: { description: string }) {
-  return (
-    <p className="border-l-2 border-brand-600 bg-slate-50 px-3 py-2 text-sm leading-5 text-slate-600">{description}</p>
-  );
-}
 
 function Summary({ label, value }: { label: string; value: string }) {
   return (
@@ -2078,10 +2124,3 @@ function SummaryLine({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-
-
-
-
-
-
-

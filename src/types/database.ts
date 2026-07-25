@@ -605,11 +605,43 @@ export type Database = {
         };
         Returns: Database['public']['Tables']['sms_logs']['Row'];
       };
+      list_shop_staff_access: {
+        Args: { target_shop_id: Uuid };
+        Returns: {
+          shop_id: Uuid;
+          user_id: Uuid;
+          email: string | null;
+          role: ShopRole;
+          is_active: boolean;
+          created_at: Timestamp;
+          updated_at: Timestamp;
+        }[];
+      };
+      upsert_shop_member_by_email: {
+        Args: { target_shop_id: Uuid; target_email: string; target_role: ShopRole };
+        Returns: {
+          shop_id: Uuid;
+          user_id: Uuid;
+          email: string | null;
+          role: ShopRole;
+          is_active: boolean;
+          created_at: Timestamp;
+          updated_at: Timestamp;
+        }[];
+      };
+      update_shop_member_access: {
+        Args: { target_shop_id: Uuid; target_user_id: Uuid; target_role: ShopRole; target_is_active: boolean };
+        Returns: {
+          shop_id: Uuid;
+          user_id: Uuid;
+          email: string | null;
+          role: ShopRole;
+          is_active: boolean;
+          created_at: Timestamp;
+          updated_at: Timestamp;
+        }[];
+      };
     };
     CompositeTypes: Record<string, never>;
   };
 };
-
-
-
-

@@ -118,14 +118,14 @@ export function ShopProfileSettingsPage() {
 
   if (!canEdit) {
     return (
-      <PageScaffold icon={Store} title="Shop Profile" description="Faabrico branding details used by the app header, customer token, and print copies.">
+      <PageScaffold icon={Store} title="Shop Profile" description="Faabrico branding details used by the app header, customer copy, and print copies.">
         <EmptyState icon={ShieldAlert} title="Profile editing is restricted" message="Only owners and managers can update shop profile and logo details." />
       </PageScaffold>
     );
   }
 
   return (
-    <PageScaffold icon={Store} title="Shop Profile" description="Save Faabrico business details for app branding, customer token, and print copies.">
+    <PageScaffold icon={Store} title="Shop Profile" description="Save Faabrico business details for app branding, customer copy, and print copies.">
       <form className="space-y-5 rounded-lg border border-brand-200 bg-white p-5 shadow-panel" onSubmit={onSubmit}>
         <div className="rounded-lg border border-accent-100 bg-accent-50 p-4 text-sm leading-6 text-slate-700">
           <p className="font-semibold text-brand-900">Faabrico business identity</p>

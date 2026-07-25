@@ -1,4 +1,4 @@
-﻿import { render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShopRole } from '../types/database';
@@ -65,6 +65,21 @@ describe('RequireRole', () => {
 });
 
 describe('RoleHomeRedirect', () => {
+
+  it('sends managers home to Orders instead of owner Dashboard', () => {
+    mocks.currentRole = 'manager';
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<RoleHomeRedirect />} />
+          <Route path="/orders" element={<div>Orders Landing</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Orders Landing')).toBeInTheDocument();
+  });
   it('sends staff home to New Order instead of Dashboard', () => {
     mocks.currentRole = 'staff';
 
@@ -80,4 +95,5 @@ describe('RoleHomeRedirect', () => {
     expect(screen.getByText('New Order Landing')).toBeInTheDocument();
   });
 });
+
 

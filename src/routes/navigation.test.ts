@@ -1,8 +1,8 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { appNavigation, navigationForRole } from './navigation';
 
 describe('appNavigation', () => {
-  it('uses the shorter premium sidebar menu with Dashboard last', () => {
+  it('uses the shorter professional sidebar menu with Dashboard last', () => {
     expect(appNavigation.map((item) => item.label)).toEqual([
       'New Order',
       'Search / Delivery',
@@ -30,7 +30,7 @@ describe('appNavigation', () => {
     ]);
   });
 
-  it('shows admin-level business sections for owners and managers', () => {
+  it('shows full owner administration including Settings and Dashboard', () => {
     expect(navigationForRole('owner').map((item) => item.label)).toEqual([
       'New Order',
       'Search / Delivery',
@@ -41,7 +41,17 @@ describe('appNavigation', () => {
       'Settings',
       'Dashboard',
     ]);
-    expect(navigationForRole('manager').map((item) => item.label)).toEqual(navigationForRole('owner').map((item) => item.label));
+  });
+
+  it('keeps managers focused on operational business sections', () => {
+    expect(navigationForRole('manager').map((item) => item.label)).toEqual([
+      'New Order',
+      'Search / Delivery',
+      'Orders',
+      'Production',
+      'Payments',
+      'Reports',
+    ]);
   });
 
   it('keeps production roles away from payments, reports, settings, and dashboard', () => {

@@ -1,4 +1,4 @@
-﻿import { render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { OrderDetailPage } from './OrderDetailPage';
@@ -152,11 +152,11 @@ describe('OrderDetailPage print section rendering', () => {
     expect(screen.getAllByText(/Classic Shirt/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/SHIRT_CLASSIC/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { name: /print copies/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^customer token$/i })).toHaveAttribute('href', '/orders/order-1/print/customer-token?autoprint=1');
+    expect(screen.getByRole('link', { name: /^customer copy$/i })).toHaveAttribute('href', '/orders/order-1/print/customer-token?autoprint=1');
     expect(screen.getByRole('link', { name: /^production copy$/i })).toHaveAttribute('href', '/orders/order-1/print/production-copy?autoprint=1');
     expect(screen.getByRole('link', { name: /^store copy$/i })).toHaveAttribute('href', '/orders/order-1/print/store-copy?autoprint=1');
     expect(screen.getByRole('link', { name: /print all copies/i })).toHaveAttribute('href', '/orders/order-1/print/all?autoprint=1');
-    expect(screen.getByRole('link', { name: /open customer token preview/i })).toHaveAttribute('href', '/orders/order-1/print/customer-token');
+    expect(screen.getByRole('link', { name: /open customer copy preview/i })).toHaveAttribute('href', '/orders/order-1/print/customer-token');
     expect(screen.getAllByText('Selected Design').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Fabric Reference').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Style Choices').length).toBeGreaterThan(0);
@@ -169,4 +169,5 @@ describe('OrderDetailPage print section rendering', () => {
     expect(renderedText).not.toMatch(/DESIGNIMAGEURL|KEYMEASUREMENTS|ESTIMATEDFIT|STYLE_COUNT|FABRICREFERENCEURL|\[object Object\]|https:\/\/example\.com\/cloth\.jpg/);
   });
 });
+
 

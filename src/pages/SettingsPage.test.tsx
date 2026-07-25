@@ -15,10 +15,11 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('link', { name: /Measurement Setup/i })).toHaveAttribute('href', '/settings/measurement-fields');
     expect(screen.getByText('Garment Types')).toBeInTheDocument();
     expect(screen.getByText('Style Fields')).toBeInTheDocument();
-    expect(screen.getByText('Staff')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Staff & Access/i })).toHaveAttribute('href', '/settings/staff');
     expect(screen.getByRole('link', { name: /Shop Profile/i })).toHaveAttribute('href', '/settings/shop-profile');
     expect(screen.getByRole('link', { name: /SMS Settings/i })).toHaveAttribute('href', '/settings/sms');
     expect(screen.getByText('Print Settings')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Backup/i })).toHaveAttribute('href', '/settings/backup');
   });
 });
+

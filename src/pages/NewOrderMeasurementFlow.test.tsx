@@ -205,14 +205,14 @@ describe('New order style, measurement, and fabric flow', () => {
       </>,
     );
 
-    const styleIntro = screen.getByText(/Select the garment style choices after design selection/i);
-    const measurementIntro = screen.getByText(/Enter garment-specific measurements with the selected design summary visible/i);
+    const styleHeading = screen.getByRole('heading', { name: /shirt style options/i });
+    const measurementHeading = screen.getByRole('heading', { name: /shirt measurements/i });
 
-    expect(styleIntro.compareDocumentPosition(measurementIntro) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(styleHeading.compareDocumentPosition(measurementHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByLabelText(/Sleeve type/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Shirt length/i)).toBeInTheDocument();
-    expect(screen.getByText('Measurement focus from selected design')).toBeInTheDocument();
-    expect(screen.getByText(/Full Sleeve selected: include sleeve length, cuff, and wrist\./i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Cuff/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Spread Collar/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/\?{2,}/)).not.toBeInTheDocument();
   });
 
@@ -224,10 +224,10 @@ describe('New order style, measurement, and fabric flow', () => {
       </>,
     );
 
-    const measurementIntro = screen.getByText(/Enter garment-specific measurements with the selected design summary visible/i);
-    const fabricIntro = screen.getByText(/Add the actual customer-selected cloth reference after measurements/i);
+    const measurementHeading = screen.getByRole('heading', { name: /shirt measurements/i });
+    const fabricHeading = screen.getByRole('heading', { name: /shirt fabric reference/i });
 
-    expect(measurementIntro.compareDocumentPosition(fabricIntro) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(measurementHeading.compareDocumentPosition(fabricHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('shows fabric URL preview and keeps skip as a non-blocking choice', async () => {
@@ -396,3 +396,4 @@ describe('New order style, measurement, and fabric flow', () => {
     expect(screen.getByText('Due')).toBeInTheDocument();
   });
 });
+

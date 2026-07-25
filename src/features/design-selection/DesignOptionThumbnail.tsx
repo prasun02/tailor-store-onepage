@@ -1,4 +1,3 @@
-import { ImageOff } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '../../utils/cn';
 import { DesignSvgIcon } from './designIconRegistry';
@@ -42,14 +41,7 @@ export function DesignOptionThumbnail({
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center bg-slate-50 p-3">
-          {svgIconKey ? (
-            <DesignSvgIcon svgIconKey={svgIconKey} label={label} className="max-h-28" />
-          ) : (
-            <div className="flex flex-col items-center gap-2 text-center text-sm font-semibold text-slate-500">
-              <ImageOff aria-hidden="true" className="h-6 w-6 text-slate-400" />
-              <span>{isBroken ? 'Image unavailable' : 'Design preview'}</span>
-            </div>
-          )}
+          <DesignSvgIcon svgIconKey={svgIconKey} label={isBroken ? `${label} fallback preview` : label} className="max-h-28" />
         </div>
       )}
     </div>

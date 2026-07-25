@@ -319,13 +319,6 @@ const genericSeeds: CategorySeed[] = [
   },
 ];
 
-export const builtInDesignCatalog: Record<BuiltInGarmentDesignFamily, GarmentDesignCategory[]> = {
-  suit: buildCategories('suit', suitSeeds),
-  shirt: buildCategories('shirt', shirtSeeds),
-  pant: buildCategories('pant', pantSeeds),
-  panjabi: buildCategories('panjabi', panjabiSeeds),
-  generic: buildCategories('generic', genericSeeds),
-};
 
 function buildCategories(garmentType: BuiltInGarmentDesignFamily, seeds: CategorySeed[]): GarmentDesignCategory[] {
   return seeds.map((seed, index) => {
@@ -340,12 +333,13 @@ function buildCategories(garmentType: BuiltInGarmentDesignFamily, seeds: Categor
       selectionType: seed.multiple ? 'multiple' : 'single',
       required: Boolean(seed.required),
       sortOrder: index + 1,
-      options: seed.options.map((name, optionIndex) => buildOption(categoryKey, seed.name, seed.description, name, optionIndex)),
+      options: seed.options.map((name, optionIndex) => buildOption(garmentType, categoryKey, seed.name, seed.description, name, optionIndex)),
     };
   });
 }
 
 function buildOption(
+  garmentType: BuiltInGarmentDesignFamily,
   categoryKey: string,
   categoryName: string,
   categoryDescription: string,
@@ -363,7 +357,7 @@ function buildOption(
     description: isNoneOption
       ? `Keep ${categoryName.toLowerCase()} simple with ${optionName.toLowerCase()}.`
       : `${optionName} for ${categoryName.toLowerCase()}. ${categoryDescription}`,
-    svgIconKey: `${categoryKey}_${optionKey}`,
+    svgIconKey: svgIconKeyForOption(garmentType, categoryKey, optionKey),
     imageUrl: null,
     isDefault: optionIndex === 0,
     sortOrder: optionIndex + 1,
@@ -371,6 +365,364 @@ function buildOption(
   };
 }
 
+const svgIconKeyOverrides: Record<string, Record<string, string>> = {
+  'shirt:collar_type': {
+    spread: 'shirt_collar_spread',
+    semi_spread: 'shirt_collar_semi_spread',
+    cutaway: 'shirt_collar_cutaway',
+    button_down: 'shirt_collar_button_down',
+    mandarin: 'shirt_collar_mandarin',
+    club: 'shirt_collar_club',
+    wing: 'shirt_collar_wing',
+  },
+  'shirt:cuff_type': {
+    single_round: 'shirt_cuff_single_round',
+    single_angle: 'shirt_cuff_single_angle',
+    double_round: 'shirt_cuff_double_round',
+    double_angle: 'shirt_cuff_double_angle',
+    french_cuff: 'shirt_cuff_french',
+    convertible_cuff: 'shirt_cuff_convertible',
+  },
+  'shirt:sleeve_type': {
+    full_sleeve: 'shirt_sleeve_full',
+    half_sleeve: 'shirt_sleeve_half',
+    short_sleeve: 'shirt_sleeve_short',
+    sleeveless: 'shirt_sleeve_sleeveless',
+  },
+  'shirt:pocket_type': {
+    no_pocket: 'shirt_pocket_none',
+    patch_rounded: 'shirt_pocket_patch_rounded',
+    patch_angled: 'shirt_pocket_patch_angled',
+    chest_pocket_with_flap: 'shirt_pocket_chest_flap',
+    hidden_pocket: 'shirt_pocket_hidden',
+  },
+  'shirt:placket_style': {
+    front_placket: 'shirt_placket_front',
+    hidden_placket: 'shirt_placket_hidden',
+    french_placket: 'shirt_placket_french',
+    tuxedo_placket: 'shirt_placket_tuxedo',
+    polo_placket: 'shirt_placket_polo',
+  },
+  'shirt:back_pleat': {
+    no_pleat: 'shirt_back_no_pleat',
+    box_pleat: 'shirt_back_box_pleat',
+    side_pleat: 'shirt_back_side_pleat',
+    center_pleat: 'shirt_back_center_pleat',
+  },
+  'shirt:yoke_style': {
+    plain_yoke: 'shirt_yoke_plain',
+    split_yoke: 'shirt_yoke_split',
+    western_yoke: 'shirt_yoke_western',
+    seamless_back_yoke: 'shirt_yoke_seamless',
+  },
+  'shirt:bottom_hem_style': {
+    curved_hem: 'shirt_hem_curved',
+    straight_hem: 'shirt_hem_straight',
+    square_hem: 'shirt_hem_square',
+    tail_hem: 'shirt_hem_tail',
+  },
+  'shirt:fit_type': fitIconKeys(['slim_fit', 'tailored_fit', 'classic_fit', 'relaxed_fit']),
+  'shirt:front_style': {
+    plain_front: 'shirt_front_plain',
+    no_placket_concealed: 'shirt_front_concealed',
+    tuxedo_front: 'shirt_front_tuxedo',
+    pintuck_front: 'shirt_front_pintuck',
+    bib_front: 'shirt_front_bib',
+  },
+  'shirt:button_style': {
+    mother_of_pearl: 'button_mother_of_pearl',
+    resin: 'button_resin',
+    metal: 'button_metal',
+    horn: 'button_horn',
+    fabric_covered: 'button_fabric_covered',
+  },
+  'shirt:monogram_embroidery': {
+    no_monogram: 'monogram_none',
+    left_chest_above_pocket: 'monogram_left_chest_above_pocket',
+    left_chest_on_pocket: 'monogram_left_chest_on_pocket',
+    right_cuff: 'monogram_right_cuff',
+    lower_front_hem: 'monogram_lower_front_hem',
+  },
+  'shirt:contrast_options': {
+    contrast_collar_inner: 'contrast_collar_inner',
+    contrast_cuff_inner: 'contrast_cuff_inner',
+    contrast_placket_inner: 'contrast_placket_inner',
+    contrast_stitch_thread: 'contrast_stitch_thread',
+  },
+  'shirt:additional_details': {
+    collar_stay: 'detail_collar_stay',
+    cuff_links: 'detail_cuff_links',
+    placket_interlining: 'detail_placket_interlining',
+    soft_interlining: 'detail_soft_interlining',
+    standard_interlining: 'detail_standard_interlining',
+  },
+  'suit:lapel_design': {
+    notch_lapel: 'suit_lapel_notch',
+    peak_lapel: 'suit_lapel_peak',
+    shawl_lapel: 'suit_lapel_shawl',
+    slim_notch: 'suit_lapel_slim_notch',
+    wide_peak: 'suit_lapel_wide_peak',
+    wide_curved_peak: 'suit_lapel_wide_curved_peak',
+  },
+  'suit:satin_lapel': {
+    no_satin: 'suit_satin_none',
+    satin_lapel: 'suit_satin_lapel',
+    satin_collar: 'suit_satin_collar',
+    satin_chest_pocket_trim: 'suit_satin_chest_pocket_trim',
+  },
+  'suit:jacket_pocket': {
+    flap_pocket: 'suit_pocket_flap',
+    jetted_pocket: 'suit_pocket_jetted',
+    patch_pocket: 'suit_pocket_patch',
+    slanted_pocket: 'suit_pocket_slanted',
+    ticket_pocket: 'suit_pocket_ticket',
+    patch_with_flap: 'suit_pocket_patch_with_flap',
+  },
+  'suit:chest_pocket': {
+    welt_chest_pocket: 'suit_chest_welt',
+    patch_chest_pocket: 'suit_chest_patch',
+    no_chest_pocket: 'suit_chest_none',
+  },
+  'suit:shoulder_type': {
+    natural_shoulder: 'suit_shoulder_natural',
+    soft_shoulder: 'suit_shoulder_soft',
+    structured_shoulder: 'suit_shoulder_structured',
+    padded_shoulder: 'suit_shoulder_padded',
+    roped_shoulder: 'suit_shoulder_roped',
+  },
+  'suit:buttoning_style': {
+    single_breasted_1_button: 'suit_buttoning_single_1',
+    single_breasted_2_button: 'suit_buttoning_single_2',
+    single_breasted_3_button: 'suit_buttoning_single_3',
+    double_breasted_4_button: 'suit_buttoning_double_4',
+    double_breasted_6_button: 'suit_buttoning_double_6',
+    tuxedo_button: 'suit_buttoning_tuxedo',
+  },
+  'suit:vent_style': {
+    no_vent: 'suit_vent_none',
+    single_vent: 'suit_vent_single',
+    double_vent: 'suit_vent_double',
+  },
+  'suit:sleeve_button': {
+    '3_button_sleeve': 'suit_sleeve_button_3',
+    '4_button_sleeve': 'suit_sleeve_button_4',
+    kissing_buttons: 'suit_sleeve_button_kissing',
+    working_buttonholes: 'suit_sleeve_button_working',
+  },
+  'suit:lining_style': {
+    no_lining: 'suit_lining_none',
+    half_lining: 'suit_lining_half',
+    full_lining: 'suit_lining_full',
+    contrast_lining: 'suit_lining_contrast',
+    printed_lining: 'suit_lining_printed',
+  },
+  'suit:trouser_front': {
+    flat_front: 'trouser_front_flat',
+    single_pleat: 'trouser_front_single_pleat',
+    double_pleat: 'trouser_front_double_pleat',
+  },
+  'suit:trouser_waist': {
+    belt_loops: 'trouser_waist_belt_loops',
+    side_adjusters: 'trouser_waist_side_adjusters',
+    suspender_buttons: 'trouser_waist_suspender_buttons',
+    extended_tab: 'trouser_waist_extended_tab',
+  },
+  'suit:trouser_bottom': {
+    plain_hem: 'trouser_bottom_plain_hem',
+    turn_up: 'trouser_bottom_turn_up',
+    french_cuff: 'trouser_bottom_french_cuff',
+    narrow_opening: 'trouser_bottom_narrow_opening',
+    wide_opening: 'trouser_bottom_wide_opening',
+  },
+  'suit:fit_type': fitIconKeys(['slim_fit', 'tailored_fit', 'classic_fit', 'relaxed_fit']),
+  'pant:front_style': {
+    flat_front: 'pant_front_flat',
+    single_pleat: 'pant_front_single_pleat',
+    double_pleat: 'pant_front_double_pleat',
+    triple_pleat: 'pant_front_triple_pleat',
+  },
+  'pant:waistband_style': {
+    standard_waistband: 'pant_waist_standard',
+    extended_tab: 'pant_waist_extended_tab',
+    side_tab: 'pant_waist_side_tab',
+    high_waist: 'pant_waist_high',
+  },
+  'pant:belt_adjuster': {
+    belt_loops: 'pant_belt_loops',
+    side_adjusters: 'pant_side_adjusters',
+    double_side_adjusters: 'pant_double_side_adjusters',
+    suspender_buttons: 'pant_suspender_buttons',
+  },
+  'pant:front_pocket': {
+    slash_pocket: 'pant_front_pocket_slash',
+    slanted_pocket: 'pant_front_pocket_slanted',
+    j_pocket: 'pant_front_pocket_j',
+    l_pocket: 'pant_front_pocket_l',
+    ticket_pocket: 'pant_front_pocket_ticket',
+  },
+  'pant:back_pocket': {
+    single_welt: 'pant_back_pocket_single_welt',
+    double_welt: 'pant_back_pocket_double_welt',
+    button_through: 'pant_back_pocket_button_through',
+    flap_pocket: 'pant_back_pocket_flap',
+    no_pocket: 'pant_back_pocket_none',
+  },
+  'pant:fly_type': {
+    zipper_fly: 'pant_fly_zipper',
+    button_fly: 'pant_fly_button',
+    extended_button_fly: 'pant_fly_extended_button',
+  },
+  'pant:bottom_opening_cuff': {
+    plain_hem: 'pant_bottom_plain_hem',
+    turn_up_3_5cm: 'pant_bottom_turn_up_35',
+    turn_up_5cm: 'pant_bottom_turn_up_50',
+    french_cuff: 'pant_bottom_french_cuff',
+  },
+  'pant:crease_style': {
+    no_crease: 'pant_crease_none',
+    half_crease: 'pant_crease_half',
+    full_crease: 'pant_crease_full',
+    double_crease: 'pant_crease_double',
+  },
+  'pant:fit_type': fitIconKeys(['slim_fit', 'tailored_fit', 'classic_fit', 'relaxed_fit']),
+  'pant:rise': {
+    low_rise: 'pant_rise_low',
+    mid_rise: 'pant_rise_mid',
+    high_rise: 'pant_rise_high',
+  },
+  'pant:lining': {
+    no_lining: 'pant_lining_none',
+    knee_lining: 'pant_lining_knee',
+    half_lining: 'pant_lining_half',
+    full_lining: 'pant_lining_full',
+  },
+  'panjabi:collar_type': {
+    band_collar: 'panjabi_collar_band',
+    chinese_collar: 'panjabi_collar_chinese',
+    stand_collar: 'panjabi_collar_stand',
+    spread_collar: 'panjabi_collar_spread',
+    notch_collar: 'panjabi_collar_notch',
+  },
+  'panjabi:placket_style': {
+    hidden_placket: 'panjabi_placket_hidden',
+    short_placket: 'panjabi_placket_short',
+    half_placket: 'panjabi_placket_half',
+    corner_placket: 'panjabi_placket_corner',
+    full_placket: 'panjabi_placket_full',
+    fly_front: 'panjabi_placket_fly_front',
+  },
+  'panjabi:button_style': {
+    fabric_button: 'panjabi_button_fabric',
+    round_button: 'panjabi_button_round',
+    metal_button: 'panjabi_button_metal',
+    wooden_button: 'panjabi_button_wooden',
+    loop_and_knot: 'panjabi_button_loop_knot',
+    hidden_snap: 'panjabi_button_hidden_snap',
+  },
+  'panjabi:sleeve_cuff_style': {
+    sleeveless: 'panjabi_sleeve_sleeveless',
+    short_sleeve: 'panjabi_sleeve_short',
+    regular_sleeve: 'panjabi_sleeve_regular',
+    french_cuff: 'panjabi_sleeve_french_cuff',
+    single_cuff: 'panjabi_sleeve_single_cuff',
+    contrast_cuff: 'panjabi_sleeve_contrast_cuff',
+  },
+  'panjabi:side_pocket': {
+    no_pocket: 'panjabi_side_pocket_none',
+    side_seam_pocket: 'panjabi_side_pocket_side_seam',
+    inset_pocket: 'panjabi_side_pocket_inset',
+    slanted_pocket: 'panjabi_side_pocket_slanted',
+    zipper_pocket: 'panjabi_side_pocket_zipper',
+  },
+  'panjabi:chest_pocket': {
+    no_pocket: 'panjabi_chest_pocket_none',
+    patch_pocket: 'panjabi_chest_pocket_patch',
+    welt_pocket: 'panjabi_chest_pocket_welt',
+    flap_pocket: 'panjabi_chest_pocket_flap',
+    contrast_pocket: 'panjabi_chest_pocket_contrast',
+  },
+  'panjabi:side_slit': {
+    no_slit: 'panjabi_slit_none',
+    short_slit: 'panjabi_slit_short',
+    medium_slit: 'panjabi_slit_medium',
+    deep_slit: 'panjabi_slit_deep',
+    rounded_slit: 'panjabi_slit_rounded',
+  },
+  'panjabi:hem_bottom': {
+    straight_cut: 'panjabi_hem_straight',
+    rounded_hem: 'panjabi_hem_rounded',
+    curved_hem: 'panjabi_hem_curved',
+    high_low_hem: 'panjabi_hem_high_low',
+    angled_hem: 'panjabi_hem_angled',
+  },
+  'panjabi:embroidery_detailing': {
+    no_embroidery: 'panjabi_embroidery_none',
+    tone_on_tone: 'panjabi_embroidery_tone_on_tone',
+    thread_work: 'panjabi_embroidery_thread_work',
+    zari_work: 'panjabi_embroidery_zari',
+    chikankari: 'panjabi_embroidery_chikankari',
+    cut_work: 'panjabi_embroidery_cut_work',
+    bead_work: 'panjabi_embroidery_bead_work',
+    contrast_piping: 'panjabi_embroidery_contrast_piping',
+  },
+  'panjabi:front_style': {
+    plain_front: 'panjabi_front_plain',
+    panel_front: 'panjabi_front_panel',
+    yoke_front: 'panjabi_front_yoke',
+    angrakha_style: 'panjabi_front_angrakha',
+    asymmetric_front: 'panjabi_front_asymmetric',
+  },
+  'panjabi:fit_type': fitIconKeys(['regular_fit', 'slim_fit', 'tailored_fit', 'relaxed_fit']),
+  'panjabi:back_style': {
+    plain_back: 'panjabi_back_plain',
+    yoke_back: 'panjabi_back_yoke',
+    box_pleat: 'panjabi_back_box_pleat',
+    double_pleat: 'panjabi_back_double_pleat',
+  },
+  'panjabi:fabric_weight': {
+    light_summer: 'panjabi_fabric_weight_light_summer',
+    medium: 'panjabi_fabric_weight_medium',
+    heavy_winter: 'panjabi_fabric_weight_heavy_winter',
+  },
+  'panjabi:lining_interfacing': {
+    no_lining: 'panjabi_lining_none',
+    partial_lining: 'panjabi_lining_partial',
+    full_lining: 'panjabi_lining_full',
+    canvas_interfacing: 'panjabi_lining_canvas_interfacing',
+  },
+  'generic:fit_type': fitIconKeys(['slim_fit', 'tailored_fit', 'classic_fit', 'relaxed_fit']),
+  'generic:pocket_style': {
+    no_pocket: 'generic_pocket_none',
+    patch_pocket: 'generic_pocket_patch',
+    welt_pocket: 'generic_pocket_welt',
+    flap_pocket: 'generic_pocket_flap',
+  },
+  'generic:special_detailing': {
+    no_extra_detail: 'generic_detail_none',
+    contrast_piping: 'generic_detail_contrast_piping',
+    embroidery: 'generic_detail_embroidery',
+    fabric_covered_button: 'generic_detail_fabric_covered_button',
+  },
+};
+
+function fitIconKeys(optionKeys: string[]): Record<string, string> {
+  return Object.fromEntries(optionKeys.map((optionKey) => [optionKey, `fit_${optionKey.replace(/_fit$/, '')}`]));
+}
+
+export function svgIconKeyForOption(
+  garmentType: BuiltInGarmentDesignFamily,
+  categoryKey: string,
+  optionKey: string,
+): string {
+  return svgIconKeyOverrides[`${garmentType}:${categoryKey}`]?.[optionKey] ?? `${garmentType}_${categoryKey}_${optionKey}`;
+}
+export const builtInDesignCatalog: Record<BuiltInGarmentDesignFamily, GarmentDesignCategory[]> = {
+  suit: buildCategories('suit', suitSeeds),
+  shirt: buildCategories('shirt', shirtSeeds),
+  pant: buildCategories('pant', pantSeeds),
+  panjabi: buildCategories('panjabi', panjabiSeeds),
+  generic: buildCategories('generic', genericSeeds),
+};
 export function keyFromLabel(value: string): string {
   return value
     .trim()

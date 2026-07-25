@@ -36,7 +36,7 @@ export function DesignOptionPreviewModal({
             imageUrl={option.imageUrl}
             label={option.optionName}
             selected={selected}
-            className="min-h-48"
+            className="min-h-56"
           />
           <div className="space-y-3">
             <section className="rounded-lg border border-brand-200 bg-brand-50 p-4">

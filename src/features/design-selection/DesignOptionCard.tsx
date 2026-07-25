@@ -32,7 +32,7 @@ export function DesignOptionCard({ option, selected, selectionType, onSelect, on
           imageUrl={option.imageUrl}
           label={option.optionName}
           selected={selected}
-          className="aspect-[5/3] min-h-12 rounded border-slate-200"
+          className="h-16 min-h-16 rounded border-slate-200"
         />
         <div className="mt-1 flex min-h-9 items-start justify-between gap-1.5">
           <h4 className="line-clamp-2 text-[0.72rem] font-semibold leading-4 text-slate-950 sm:text-xs">{option.optionName}</h4>

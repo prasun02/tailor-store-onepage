@@ -11,6 +11,10 @@ export type DesignSelectionEntry = {
   key: string;
   label: string;
   value: string;
+  thumbnailImage?: string | null;
+  previewImage?: string | null;
+  imageUrl?: string | null;
+  fallbackSvgIconKey?: string | null;
 };
 
 export function garmentDesignFamilyFromName(garmentName: string | null | undefined): BuiltInGarmentDesignFamily {
@@ -76,13 +80,22 @@ export function buildDesignDetailsSnapshot({
       const selectedOptions = category.options
         .filter((option) => selectedKeys.includes(option.optionKey))
         .sort((left, right) => left.sortOrder - right.sortOrder)
-        .map((option) => ({
-          optionKey: option.optionKey,
-          optionName: option.optionName,
-          description: option.description,
-          svgIconKey: option.svgIconKey,
-          imageUrl: option.imageUrl ?? null,
-        }));
+        .map((option) => {
+          const thumbnailImage = option.thumbnailImage ?? option.imageUrl ?? null;
+          const previewImage = option.previewImage ?? thumbnailImage;
+          const fallbackSvgIconKey = option.fallbackSvgIconKey ?? option.svgIconKey;
+
+          return {
+            optionKey: option.optionKey,
+            optionName: option.optionName,
+            description: option.description,
+            fallbackSvgIconKey,
+            svgIconKey: fallbackSvgIconKey,
+            thumbnailImage,
+            previewImage,
+            imageUrl: thumbnailImage,
+          };
+        });
 
       if (selectedOptions.length === 0) {
         return null;
@@ -114,7 +127,7 @@ export function buildDesignDetailsSnapshot({
     selectedCategories,
     summary,
     summaryText: summary,
-    selectedDesignIconKeys: selectedCategories.flatMap((category) => category.selectedOptions.map((option) => option.svgIconKey)),
+    selectedDesignIconKeys: selectedCategories.flatMap((category) => category.selectedOptions.map((option) => option.fallbackSvgIconKey)),
     selectedCategoryCount: selectedCategories.length,
     selectedOptionCount,
     requiredCategoryCount: requiredDesignCategoryCount(categories),
@@ -150,15 +163,25 @@ export function designSelectionEntriesFromSnapshot(snapshot: unknown): DesignSel
   return categoryRecords.flatMap((categoryRecord) => {
     const categoryKey = stringValue(categoryRecord.categoryKey) || stringValue(categoryRecord.category_key);
     const categoryName = stringValue(categoryRecord.categoryName) || stringValue(categoryRecord.category_name) || labelFromKey(categoryKey);
-    const optionNames = arrayOfRecords(categoryRecord.selectedOptions ?? categoryRecord.selected_options)
+    const selectedOptions = arrayOfRecords(categoryRecord.selectedOptions ?? categoryRecord.selected_options);
+    const optionNames = selectedOptions
       .map((optionRecord) => stringValue(optionRecord.optionName) || stringValue(optionRecord.option_name))
       .filter(Boolean);
+    const firstVisualOption = selectedOptions.find((optionRecord) => Boolean(imageFromOptionRecord(optionRecord))) ?? selectedOptions[0];
 
     if (!categoryKey || optionNames.length === 0) {
       return [];
     }
 
-    return [{ key: categoryKey, label: categoryName, value: optionNames.join(', ') }];
+    return [{
+      key: categoryKey,
+      label: categoryName,
+      value: optionNames.join(', '),
+      thumbnailImage: firstVisualOption ? imageFromOptionRecord(firstVisualOption, 'thumbnail') : null,
+      previewImage: firstVisualOption ? imageFromOptionRecord(firstVisualOption, 'preview') : null,
+      imageUrl: firstVisualOption ? imageFromOptionRecord(firstVisualOption) : null,
+      fallbackSvgIconKey: firstVisualOption ? fallbackIconFromOptionRecord(firstVisualOption) : null,
+    }];
   });
 }
 
@@ -243,6 +266,19 @@ function arrayOfRecords(value: unknown): Record<string, unknown>[] {
   });
 }
 
+function imageFromOptionRecord(record: Record<string, unknown>, mode: 'thumbnail' | 'preview' | 'any' = 'any'): string | null {
+  const thumbnailImage = stringValue(record.thumbnailImage) || stringValue(record.thumbnail_image);
+  const previewImage = stringValue(record.previewImage) || stringValue(record.preview_image);
+  const imageUrl = stringValue(record.imageUrl) || stringValue(record.image_url) || stringValue(record.preview_image_url);
+
+  if (mode === 'thumbnail') return thumbnailImage || imageUrl || previewImage || null;
+  if (mode === 'preview') return previewImage || thumbnailImage || imageUrl || null;
+  return thumbnailImage || previewImage || imageUrl || null;
+}
+
+function fallbackIconFromOptionRecord(record: Record<string, unknown>): string | null {
+  return stringValue(record.fallbackSvgIconKey) || stringValue(record.fallback_svg_icon_key) || stringValue(record.svgIconKey) || stringValue(record.svg_icon_key) || null;
+}
 function stringValue(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }

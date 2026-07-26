@@ -12,11 +12,13 @@ type DesignOptionCardProps = {
 };
 
 export function DesignOptionCard({ option, selected, selectionType, onSelect, onPreview }: DesignOptionCardProps) {
+  const thumbnailImage = option.thumbnailImage ?? option.imageUrl ?? null;
+
   return (
     <article
       className={cn(
-        'group relative min-w-[8.5rem] overflow-hidden rounded-md border bg-white transition sm:min-w-0',
-        selected ? 'border-brand-800 bg-brand-50 ring-1 ring-brand-700' : 'border-slate-200 hover:border-brand-600',
+        'group relative min-w-[10rem] overflow-hidden rounded-md border bg-white transition sm:min-w-0',
+        selected ? 'border-brand-800 bg-brand-50 ring-1 ring-brand-700' : 'border-slate-200 hover:border-brand-600 hover:shadow-sm',
       )}
     >
       <button
@@ -25,17 +27,18 @@ export function DesignOptionCard({ option, selected, selectionType, onSelect, on
         aria-label={`${selected ? 'Selected' : 'Select'} ${option.optionName}`}
         aria-pressed={selected}
         title={`${selectionType === 'multiple' ? 'Toggle' : 'Select'} ${option.optionName}`}
-        className="flex h-full w-full flex-col p-1.5 text-left focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand-200"
+        className="flex h-full w-full flex-col p-2 text-left focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand-200"
       >
         <DesignOptionThumbnail
+          fallbackSvgIconKey={option.fallbackSvgIconKey}
           svgIconKey={option.svgIconKey}
-          imageUrl={option.imageUrl}
+          imageUrl={thumbnailImage}
           label={option.optionName}
           selected={selected}
-          className="h-16 min-h-16 rounded border-slate-200"
+          className="h-24 min-h-24 rounded border-slate-200 sm:h-28 sm:min-h-28"
         />
-        <div className="mt-1 flex min-h-9 items-start justify-between gap-1.5">
-          <h4 className="line-clamp-2 text-[0.72rem] font-semibold leading-4 text-slate-950 sm:text-xs">{option.optionName}</h4>
+        <div className="mt-2 flex min-h-10 items-start justify-between gap-1.5">
+          <h4 className="line-clamp-2 text-xs font-semibold leading-4 text-slate-950">{option.optionName}</h4>
           <span
             aria-hidden="true"
             className={cn(
@@ -53,9 +56,9 @@ export function DesignOptionCard({ option, selected, selectionType, onSelect, on
         onClick={() => onPreview(option)}
         aria-label={`Preview ${option.optionName}`}
         title={`Preview ${option.optionName}`}
-        className="absolute right-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded bg-white/95 text-slate-600 shadow-sm ring-1 ring-slate-200 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-200"
+        className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded bg-white/95 text-slate-600 shadow-sm ring-1 ring-slate-200 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-200"
       >
-        <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+        <Eye aria-hidden="true" className="h-4 w-4" />
       </button>
     </article>
   );

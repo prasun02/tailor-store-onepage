@@ -40,7 +40,7 @@ const suitSeeds: CategorySeed[] = [
     name: 'Buttoning Style',
     description: 'Choose the front button arrangement for the jacket.',
     required: true,
-    options: ['Single Breasted 1 Button', 'Single Breasted 2 Button', 'Single Breasted 3 Button', 'Double Breasted 4 Button', 'Double Breasted 6 Button', 'Tuxedo Button'],
+    options: ['Single Breasted 1 Button', 'Single Breasted 2 Button', 'Single Breasted 3 Button', 'Double Breasted 4 Button', 'Double Breasted 6 Button', 'Tuxedo Buttoning'],
   },
   {
     name: 'Vent Style',
@@ -86,7 +86,7 @@ const shirtSeeds: CategorySeed[] = [
     name: 'Collar Type',
     description: 'Choose the shirt collar shape and neck presentation.',
     required: true,
-    options: ['Spread', 'Semi Spread', 'Cutaway', 'Button Down', 'Mandarin', 'Club', 'Wing'],
+    options: ['Spread', 'Semi Spread', 'Cutaway', 'Button Down', 'Mandarin', 'Club', 'Wing', 'English Spread', 'Tab'],
   },
   {
     name: 'Cuff Type',
@@ -145,13 +145,13 @@ const shirtSeeds: CategorySeed[] = [
     name: 'Monogram / Embroidery',
     description: 'Choose optional monogram or embroidery placement.',
     multiple: true,
-    options: ['No Monogram', 'Left Chest Above Pocket', 'Left Chest On Pocket', 'Right Cuff', 'Lower Front Hem'],
+    options: ['None', 'Left Chest Above Pocket', 'Left Chest On Pocket', 'Right Cuff', 'Lower Front Hem'],
   },
   {
     name: 'Contrast Options',
     description: 'Choose optional contrast fabric or stitch details.',
     multiple: true,
-    options: ['Contrast Collar Inner', 'Contrast Cuff Inner', 'Contrast Placket Inner', 'Contrast Stitch Thread'],
+    options: ['Contrast Collar Inner', 'Contrast Cuff Inner', 'Contrast Placket Inner', 'Contrast Stitch'],
   },
   {
     name: 'Additional Details',
@@ -319,6 +319,106 @@ const genericSeeds: CategorySeed[] = [
   },
 ];
 
+const assetFolderOverrides: Record<string, string> = {
+  'shirt:collar_type': 'collar',
+  'shirt:cuff_type': 'cuff',
+  'shirt:sleeve_type': 'sleeve',
+  'shirt:pocket_type': 'pocket',
+  'shirt:placket_style': 'placket',
+  'shirt:back_pleat': 'back-pleat',
+  'shirt:yoke_style': 'yoke',
+  'shirt:bottom_hem_style': 'hem',
+  'shirt:fit_type': 'fit',
+  'shirt:front_style': 'front-style',
+  'shirt:button_style': 'button',
+  'shirt:monogram_embroidery': 'monogram',
+  'shirt:contrast_options': 'contrast',
+  'shirt:additional_details': 'additional-details',
+  'suit:lapel_design': 'lapel',
+  'suit:satin_lapel': 'satin-lapel',
+  'suit:jacket_pocket': 'jacket-pocket',
+  'suit:chest_pocket': 'chest-pocket',
+  'suit:shoulder_type': 'shoulder',
+  'suit:buttoning_style': 'buttoning',
+  'suit:vent_style': 'vent',
+  'suit:sleeve_button': 'sleeve-button',
+  'suit:lining_style': 'lining',
+  'suit:trouser_front': 'trouser-front',
+  'suit:trouser_waist': 'trouser-waist',
+  'suit:trouser_bottom': 'trouser-bottom',
+  'suit:fit_type': 'fit',
+  'pant:front_style': 'front',
+  'pant:waistband_style': 'waistband',
+  'pant:belt_adjuster': 'belt-adjuster',
+  'pant:front_pocket': 'front-pocket',
+  'pant:back_pocket': 'back-pocket',
+  'pant:fly_type': 'fly',
+  'pant:bottom_opening_cuff': 'bottom',
+  'pant:crease_style': 'crease',
+  'pant:rise': 'rise',
+  'pant:fit_type': 'fit',
+  'pant:lining': 'lining',
+  'panjabi:collar_type': 'collar',
+  'panjabi:placket_style': 'placket',
+  'panjabi:button_style': 'button',
+  'panjabi:sleeve_cuff_style': 'sleeve',
+  'panjabi:side_pocket': 'side-pocket',
+  'panjabi:chest_pocket': 'chest-pocket',
+  'panjabi:side_slit': 'slit',
+  'panjabi:hem_bottom': 'hem',
+  'panjabi:embroidery_detailing': 'embroidery',
+  'panjabi:front_style': 'front-style',
+  'panjabi:back_style': 'back-style',
+  'panjabi:fit_type': 'fit',
+  'panjabi:fabric_weight': 'fabric-weight',
+  'panjabi:lining_interfacing': 'lining-interfacing',
+};
+
+const imagePathOverrides: Record<string, Record<string, string>> = {
+  'shirt:collar_type': {
+    spread: '/design-assets/shirt/collar/spread.jpg',
+    semi_spread: '/design-assets/shirt/collar/semi-spread.jpg',
+    cutaway: '/design-assets/shirt/collar/cutaway.jpg',
+    button_down: '/design-assets/shirt/collar/button-down.jpg',
+    mandarin: '/design-assets/shirt/collar/mandarin.jpg',
+    club: '/design-assets/shirt/collar/club.jpg',
+    wing: '/design-assets/shirt/collar/wing.jpg',
+  },
+  'shirt:cuff_type': {
+    single_round: '/design-assets/shirt/cuff/single-round.jpg',
+    single_angle: '/design-assets/shirt/cuff/single-angle.jpg',
+    double_round: '/design-assets/shirt/cuff/double-round.jpg',
+    double_angle: '/design-assets/shirt/cuff/double-angle.jpg',
+    french_cuff: '/design-assets/shirt/cuff/french-cuff.jpg',
+  },
+  'shirt:sleeve_type': {
+    full_sleeve: '/design-assets/shirt/sleeve/full-sleeve.jpg',
+    half_sleeve: '/design-assets/shirt/sleeve/half-sleeve.jpg',
+    short_sleeve: '/design-assets/shirt/sleeve/short-sleeve.jpg',
+    sleeveless: '/design-assets/shirt/sleeve/sleeveless.jpg',
+  },
+  'shirt:pocket_type': {
+    no_pocket: '/design-assets/shirt/pocket/no-pocket.jpg',
+    patch_rounded: '/design-assets/shirt/pocket/patch-rounded.jpg',
+    patch_angled: '/design-assets/shirt/pocket/patch-angled.jpg',
+    chest_pocket_with_flap: '/design-assets/shirt/pocket/chest-pocket-with-flap.jpg',
+    hidden_pocket: '/design-assets/shirt/pocket/hidden-pocket.jpg',
+  },
+};
+
+function imagePathForOption(
+  garmentType: BuiltInGarmentDesignFamily,
+  categoryKey: string,
+  optionKey: string,
+): string | null {
+  if (garmentType === 'generic') return null;
+
+  const explicitPath = imagePathOverrides[`${garmentType}:${categoryKey}`]?.[optionKey];
+  if (explicitPath) return explicitPath;
+
+  const assetFolder = assetFolderOverrides[`${garmentType}:${categoryKey}`] ?? categoryKey.replace(/_/g, '-');
+  return `/design-assets/${garmentType}/${assetFolder}/${optionKey}.jpg`;
+}
 
 function buildCategories(garmentType: BuiltInGarmentDesignFamily, seeds: CategorySeed[]): GarmentDesignCategory[] {
   return seeds.map((seed, index) => {
@@ -347,21 +447,30 @@ function buildOption(
   optionIndex: number,
 ): GarmentDesignOption {
   const optionKey = keyFromLabel(optionName);
-  const isNoneOption = /^no\b/i.test(optionName);
+  const isNoneOption = /^(no\b|none$)/i.test(optionName);
+  const fallbackSvgIconKey = svgIconKeyForOption(garmentType, categoryKey, optionKey);
+  const thumbnailImage = imagePathForOption(garmentType, categoryKey, optionKey);
 
   return {
     id: `${categoryKey}_${optionKey}`,
+    garmentType,
     categoryKey,
     optionKey,
+    label: optionName,
     optionName,
     description: isNoneOption
       ? `Keep ${categoryName.toLowerCase()} simple with ${optionName.toLowerCase()}.`
       : `${optionName} for ${categoryName.toLowerCase()}. ${categoryDescription}`,
-    svgIconKey: svgIconKeyForOption(garmentType, categoryKey, optionKey),
-    imageUrl: null,
+    fallbackSvgIconKey,
+    svgIconKey: fallbackSvgIconKey,
+    thumbnailImage,
+    previewImage: thumbnailImage,
+    imageUrl: thumbnailImage,
     isDefault: optionIndex === 0,
     sortOrder: optionIndex + 1,
-    metadata: {},
+    metadata: {
+      assetType: thumbnailImage ? 'built_in_local' : 'fallback_svg',
+    },
   };
 }
 
@@ -374,6 +483,8 @@ const svgIconKeyOverrides: Record<string, Record<string, string>> = {
     mandarin: 'shirt_collar_mandarin',
     club: 'shirt_collar_club',
     wing: 'shirt_collar_wing',
+    english_spread: 'shirt_collar_english_spread',
+    tab: 'shirt_collar_tab',
   },
   'shirt:cuff_type': {
     single_round: 'shirt_cuff_single_round',
@@ -437,6 +548,7 @@ const svgIconKeyOverrides: Record<string, Record<string, string>> = {
     fabric_covered: 'button_fabric_covered',
   },
   'shirt:monogram_embroidery': {
+    none: 'monogram_none',
     no_monogram: 'monogram_none',
     left_chest_above_pocket: 'monogram_left_chest_above_pocket',
     left_chest_on_pocket: 'monogram_left_chest_on_pocket',
@@ -447,6 +559,7 @@ const svgIconKeyOverrides: Record<string, Record<string, string>> = {
     contrast_collar_inner: 'contrast_collar_inner',
     contrast_cuff_inner: 'contrast_cuff_inner',
     contrast_placket_inner: 'contrast_placket_inner',
+    contrast_stitch: 'contrast_stitch',
     contrast_stitch_thread: 'contrast_stitch_thread',
   },
   'shirt:additional_details': {
@@ -496,6 +609,7 @@ const svgIconKeyOverrides: Record<string, Record<string, string>> = {
     single_breasted_3_button: 'suit_buttoning_single_3',
     double_breasted_4_button: 'suit_buttoning_double_4',
     double_breasted_6_button: 'suit_buttoning_double_6',
+    tuxedo_buttoning: 'suit_buttoning_tuxedo',
     tuxedo_button: 'suit_buttoning_tuxedo',
   },
   'suit:vent_style': {

@@ -103,6 +103,18 @@ describe('DesignSelectionStep', () => {
     excludedCategories.forEach((category) => expect(sheet.queryByText(category)).not.toBeInTheDocument());
   });
 
+
+  it('renders image-first design catalog cards in the sheet', async () => {
+    const { dialog } = await openDesignSheet();
+    const sheet = within(dialog);
+
+    expect(sheet.getByRole('img', { name: 'Spread' })).toHaveAttribute('src', '/design-assets/shirt/collar/spread.jpg');
+    expect(sheet.getByRole('img', { name: 'Button Down' })).toHaveAttribute('src', '/design-assets/shirt/collar/button-down.jpg');
+    expect(sheet.getByRole('img', { name: 'Club' })).toHaveAttribute('src', '/design-assets/shirt/collar/club.jpg');
+    expect(sheet.getByRole('img', { name: 'Cutaway' })).toHaveAttribute('src', '/design-assets/shirt/collar/cutaway.jpg');
+    expect(sheet.getByTestId('design-selection-sheet')).toHaveClass('p-2', 'sm:p-3');
+    expect(sheet.getByTestId('design-sheet-category-grid')).toHaveClass('sm:grid-cols-2');
+  });
   it('selects an option directly from the sheet and marks the category selected', async () => {
     const { user, dialog } = await openDesignSheet();
     const sheet = within(dialog);

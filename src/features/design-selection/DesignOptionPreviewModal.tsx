@@ -17,39 +17,41 @@ export function DesignOptionPreviewModal({
   onClose,
   onChoose,
 }: DesignOptionPreviewModalProps) {
+  const previewImage = option.previewImage?.trim() || null;
+
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="design-option-preview-title">
-      <div className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-lg bg-white shadow-xl">
-        <div className="flex items-start justify-between gap-3 border-b border-brand-200 bg-[#fffaf0] p-4">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="design-option-preview-title">
+      <div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white shadow-xl">
+        <div className="flex items-start justify-between gap-3 border-b border-brand-200 bg-white p-4">
           <div>
             <p className="text-xs font-semibold uppercase text-brand-700">{category.categoryName}</p>
             <h2 id="design-option-preview-title" className="mt-1 text-xl font-semibold text-slate-950">{option.optionName}</h2>
           </div>
-          <button type="button" onClick={onClose} title="Close" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-white">
+          <button type="button" onClick={onClose} title="Close" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100">
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)]">
           <DesignOptionThumbnail
+            fallbackSvgIconKey={option.fallbackSvgIconKey}
             svgIconKey={option.svgIconKey}
-            imageUrl={option.imageUrl}
+            imageUrl={previewImage}
             label={option.optionName}
             selected={selected}
-            className="min-h-56"
+            className="min-h-72 rounded-lg bg-white sm:min-h-80"
+            imageFit="contain"
           />
           <div className="space-y-3">
             <section className="rounded-lg border border-brand-200 bg-brand-50 p-4">
               <h3 className="text-sm font-semibold text-slate-950">Design detail</h3>
               <p className="mt-2 text-sm leading-6 text-slate-700">{option.description}</p>
             </section>
-            <section className="rounded-lg border border-brand-200 bg-white p-4 shadow-sm">
-              <h3 className="text-sm font-semibold text-slate-950">Example use</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-700">
-                A practical choice when the customer wants this {category.categoryName.toLowerCase()} detail to define the finished garment look.
-              </p>
+            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+              <h3 className="text-sm font-semibold text-slate-950">Category</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-700">{category.categoryName}</p>
             </section>
-            <section className="rounded-lg border border-brand-200 bg-white p-4 shadow-sm">
+            <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
               <h3 className="text-sm font-semibold text-slate-950">Selection rule</h3>
               <p className="mt-2 text-sm leading-6 text-slate-700">
                 {category.selectionType === 'multiple'

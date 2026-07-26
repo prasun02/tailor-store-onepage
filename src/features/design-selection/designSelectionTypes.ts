@@ -4,11 +4,16 @@ export type DesignSelectionType = 'single' | 'multiple';
 
 export type GarmentDesignOption = {
   id: string;
+  garmentType: BuiltInGarmentDesignFamily;
   categoryKey: string;
   optionKey: string;
+  label: string;
   optionName: string;
   description: string;
+  fallbackSvgIconKey: string;
   svgIconKey: string;
+  thumbnailImage?: string | null;
+  previewImage?: string | null;
   imageUrl?: string | null;
   isDefault?: boolean;
   sortOrder: number;
@@ -33,7 +38,10 @@ export type SelectedDesignOptionSnapshot = {
   optionKey: string;
   optionName: string;
   description: string;
+  fallbackSvgIconKey: string;
   svgIconKey: string;
+  thumbnailImage?: string | null;
+  previewImage?: string | null;
   imageUrl?: string | null;
 };
 

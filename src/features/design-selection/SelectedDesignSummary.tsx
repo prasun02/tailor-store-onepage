@@ -1,5 +1,6 @@
 import { CheckCircle2, Sparkles } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { DesignOptionThumbnail } from './DesignOptionThumbnail';
 import { designSelectionEntriesFromSnapshot, designSummaryFromSnapshot } from './designSelectionUtils';
 
 type SelectedDesignSummaryProps = {
@@ -46,12 +47,27 @@ export function SelectedDesignSummary({
 
       {compact ? null : (
         <dl className="mt-3 flex flex-wrap gap-2">
-          {entries.map((entry) => (
-            <div key={entry.key} className="min-w-0 rounded-full border border-brand-200 bg-white px-3 py-1.5 shadow-sm">
-              <dt className="inline text-xs font-semibold uppercase text-slate-500">{entry.label}: </dt>
-              <dd className="inline break-words text-sm font-semibold text-slate-950">{entry.value}</dd>
-            </div>
-          ))}
+          {entries.map((entry) => {
+            const chipImage = entry.thumbnailImage ?? entry.imageUrl ?? null;
+
+            return (
+              <div key={entry.key} className="flex min-w-0 items-center gap-2 rounded-full border border-brand-200 bg-white px-2.5 py-1.5 shadow-sm">
+                {chipImage ? (
+                  <DesignOptionThumbnail
+                    fallbackSvgIconKey={entry.fallbackSvgIconKey}
+                    imageUrl={chipImage}
+                    label={`${entry.label} selected preview`}
+                    className="h-8 min-h-8 w-11 shrink-0 rounded border-slate-200"
+                    imageFit="contain"
+                  />
+                ) : null}
+                <div className="min-w-0">
+                  <dt className="inline text-xs font-semibold uppercase text-slate-500">{entry.label}: </dt>
+                  <dd className="inline break-words text-sm font-semibold text-slate-950">{entry.value}</dd>
+                </div>
+              </div>
+            );
+          })}
         </dl>
       )}
     </section>

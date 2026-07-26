@@ -1,5 +1,5 @@
-﻿import { ImageOff } from 'lucide-react';
-import { DesignSvgIcon } from '../design-selection/designIconRegistry';
+import { ImageOff } from 'lucide-react';
+import { DesignOptionThumbnail } from '../design-selection/DesignOptionThumbnail';
 import { designSelectionEntriesFromSnapshot, designSummaryFromSnapshot, garmentDesignFamilyFromName } from '../design-selection/designSelectionUtils';
 
 type GarmentDesignPreviewProps = {
@@ -23,7 +23,7 @@ export function GarmentDesignPreview({
   const keyMeasurements = Object.entries(measurementValues)
     .filter(([, value]) => value !== null && value !== undefined && value !== '' && typeof value !== 'object')
     .slice(0, 8);
-  const iconOptions = selectedIconOptions(designSnapshot).slice(0, compact ? 4 : 6);
+  const visualOptions = selectedVisualOptions(designSnapshot).slice(0, compact ? 4 : 6);
   const estimatedFit = fitFromEntries(designEntries) ?? 'Regular fit';
   const visualNotes = buildVisualNotes({ garmentName, focusEntries, hasFabric: Boolean(fabricReferenceUrl?.trim()), estimatedFit });
 
@@ -32,11 +32,15 @@ export function GarmentDesignPreview({
       <article className="rounded-md border border-slate-200 bg-white p-3">
         <div className="grid gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
           <div className="grid grid-cols-2 gap-1.5">
-            {iconOptions.length > 0 ? iconOptions.map((option) => (
+            {visualOptions.length > 0 ? visualOptions.map((option) => (
               <div key={`${option.categoryKey}-${option.optionName}`} className="rounded border border-slate-200 bg-[#fffdf7] p-1 text-center">
-                <div className="mx-auto h-10 max-w-14">
-                  <DesignSvgIcon svgIconKey={option.svgIconKey} label={option.optionName} />
-                </div>
+                <DesignOptionThumbnail
+                  fallbackSvgIconKey={option.fallbackSvgIconKey}
+                  imageUrl={option.imageUrl}
+                  label={option.optionName}
+                  className="mx-auto h-10 min-h-10 w-14 rounded border-slate-200"
+                  imageFit="contain"
+                />
                 <p className="mt-1 truncate text-[0.65rem] font-semibold text-slate-700">{option.optionName}</p>
               </div>
             )) : (
@@ -81,11 +85,15 @@ export function GarmentDesignPreview({
           <p className="mt-2 text-sm leading-6 text-slate-700">{summary}</p>
 
           <div className="mt-4 grid min-h-36 grid-cols-2 gap-2 sm:grid-cols-3">
-            {iconOptions.length > 0 ? iconOptions.map((option) => (
+            {visualOptions.length > 0 ? visualOptions.map((option) => (
               <div key={`${option.categoryKey}-${option.optionName}`} className="rounded-md border border-slate-200 bg-white p-2 text-center">
-                <div className="mx-auto h-16 max-w-20">
-                  <DesignSvgIcon svgIconKey={option.svgIconKey} label={option.optionName} />
-                </div>
+                <DesignOptionThumbnail
+                  fallbackSvgIconKey={option.fallbackSvgIconKey}
+                  imageUrl={option.imageUrl}
+                  label={option.optionName}
+                  className="mx-auto h-16 min-h-16 w-20 rounded border-slate-200"
+                  imageFit="contain"
+                />
                 <p className="mt-1 truncate text-xs font-semibold text-slate-700">{option.optionName}</p>
               </div>
             )) : (
@@ -189,7 +197,7 @@ function fitFromEntries(entries: Array<{ key: string; label: string; value: stri
   return /fit/i.test(fit.value) ? fit.value : `${fit.value} fit`;
 }
 
-function selectedIconOptions(snapshot: unknown): Array<{ categoryKey: string; optionName: string; svgIconKey: string }> {
+function selectedVisualOptions(snapshot: unknown): Array<{ categoryKey: string; optionName: string; fallbackSvgIconKey: string; imageUrl: string | null }> {
   const record = recordFromUnknown(snapshot);
   const categories = Array.isArray(record.categories) ? record.categories : [];
 
@@ -201,15 +209,27 @@ function selectedIconOptions(snapshot: unknown): Array<{ categoryKey: string; op
     return selectedOptions.flatMap((option) => {
       const optionRecord = recordFromUnknown(option);
       const optionName = stringValue(optionRecord.optionName) || stringValue(optionRecord.option_name);
-      const svgIconKey = stringValue(optionRecord.svgIconKey) || stringValue(optionRecord.svg_icon_key);
+      const fallbackSvgIconKey = stringValue(optionRecord.fallbackSvgIconKey) || stringValue(optionRecord.fallback_svg_icon_key) || stringValue(optionRecord.svgIconKey) || stringValue(optionRecord.svg_icon_key);
+      const imageUrl = imageFromOptionRecord(optionRecord);
 
-      if (!categoryKey || !optionName || !svgIconKey) {
+      if (!categoryKey || !optionName || !fallbackSvgIconKey) {
         return [];
       }
 
-      return [{ categoryKey, optionName, svgIconKey }];
+      return [{ categoryKey, optionName, fallbackSvgIconKey, imageUrl }];
     });
   });
+}
+
+function imageFromOptionRecord(record: Record<string, unknown>): string | null {
+  return stringValue(record.thumbnailImage)
+    || stringValue(record.thumbnail_image)
+    || stringValue(record.previewImage)
+    || stringValue(record.preview_image)
+    || stringValue(record.imageUrl)
+    || stringValue(record.image_url)
+    || stringValue(record.preview_image_url)
+    || null;
 }
 
 function displayValue(value: unknown): string {

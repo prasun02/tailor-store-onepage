@@ -1,31 +1,49 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { DesignOptionPreviewModal } from './DesignOptionPreviewModal';
 import { DesignOptionCard } from './DesignOptionCard';
+import { DesignOptionThumbnail } from './DesignOptionThumbnail';
 import type { GarmentDesignCategory, GarmentDesignOption } from './designSelectionTypes';
 
 const collarOption: GarmentDesignOption = {
-  id: 'collar_type_mandarin',
+  id: 'collar_type_spread',
+  garmentType: 'shirt',
   categoryKey: 'collar_type',
-  optionKey: 'mandarin',
-  optionName: 'Mandarin',
-  description: 'Mandarin collar for collar type.',
-  svgIconKey: 'shirt_collar_mandarin',
-  imageUrl: null,
+  optionKey: 'spread',
+  label: 'Spread',
+  optionName: 'Spread',
+  description: 'Classic spread collar with balanced opening.',
+  fallbackSvgIconKey: 'shirt_collar_spread',
+  svgIconKey: 'shirt_collar_spread',
+  thumbnailImage: '/design-assets/shirt/collar/spread.jpg',
+  previewImage: '/design-assets/shirt/collar/spread-preview.jpg',
+  imageUrl: '/design-assets/shirt/collar/spread.jpg',
   sortOrder: 1,
 };
 
 const cuffOption: GarmentDesignOption = {
   id: 'cuff_type_french',
+  garmentType: 'shirt',
   categoryKey: 'cuff_type',
   optionKey: 'french_cuff',
+  label: 'French Cuff',
   optionName: 'French Cuff',
   description: 'French cuff for cuff type.',
+  fallbackSvgIconKey: 'shirt_cuff_french',
   svgIconKey: 'shirt_cuff_french',
+  thumbnailImage: null,
+  previewImage: null,
   imageUrl: null,
   sortOrder: 1,
 };
 
+const thumbnailOnlyOption: GarmentDesignOption = {
+  ...collarOption,
+  id: 'collar_type_thumbnail_only',
+  label: 'Thumbnail Only',
+  optionName: 'Thumbnail Only',
+  previewImage: null,
+};
 const category: GarmentDesignCategory = {
   id: 'shirt_cuff_type',
   garmentType: 'shirt',
@@ -39,7 +57,7 @@ const category: GarmentDesignCategory = {
 };
 
 describe('DesignOptionCard', () => {
-  it('renders the SVG icon from option.svgIconKey', () => {
+  it('renders the thumbnail image when option.thumbnailImage exists', () => {
     render(
       <DesignOptionCard
         option={collarOption}
@@ -50,30 +68,76 @@ describe('DesignOptionCard', () => {
       />,
     );
 
-    expect(screen.getByRole('img', { name: 'Mandarin' })).toHaveAttribute('data-icon-key', 'shirt_collar_mandarin');
-    expect(screen.getByRole('button', { name: /select mandarin/i })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('button', { name: /preview mandarin/i })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Spread' })).toHaveAttribute('src', '/design-assets/shirt/collar/spread.jpg');
+    expect(screen.queryByTestId('design-option-svg-fallback')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /select spread/i })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /preview spread/i })).toBeInTheDocument();
+  });
+
+  it('renders the fallback SVG only when the thumbnail image is missing', () => {
+    render(
+      <DesignOptionCard
+        option={cuffOption}
+        selected={false}
+        selectionType="single"
+        onSelect={vi.fn()}
+        onPreview={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('design-option-svg-fallback')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'French Cuff' })).toHaveAttribute('data-icon-key', 'shirt_cuff_french');
+    expect(document.querySelector('img[src]')).toBeNull();
+  });
+
+  it('falls back to SVG when an image path is broken without crashing', () => {
+    render(
+      <DesignOptionThumbnail
+        fallbackSvgIconKey="shirt_collar_spread"
+        imageUrl="/design-assets/shirt/collar/missing.jpg"
+        label="Broken Spread"
+      />,
+    );
+
+    fireEvent.error(screen.getByRole('img', { name: 'Broken Spread' }));
+
+    expect(screen.getByRole('img', { name: 'Broken Spread fallback preview' })).toHaveAttribute('data-icon-key', 'shirt_collar_spread');
   });
 });
 
 describe('DesignOptionPreviewModal', () => {
-  it('renders the selected option icon enlarged with the same SVG key', () => {
+  it('falls back to SVG in the preview modal when previewImage is missing', () => {
+    render(
+      <DesignOptionPreviewModal
+        category={category}
+        option={thumbnailOnlyOption}
+        selected={false}
+        onClose={vi.fn()}
+        onChoose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('design-option-svg-fallback')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Thumbnail Only' })).toHaveAttribute('data-icon-key', 'shirt_collar_spread');
+    expect(document.querySelector('img[src]')).toBeNull();
+  });
+
+  it('renders option.previewImage in the large preview modal', () => {
     const onClose = vi.fn();
     const onChoose = vi.fn();
 
     render(
       <DesignOptionPreviewModal
         category={category}
-        option={cuffOption}
+        option={collarOption}
         selected
         onClose={onClose}
         onChoose={onChoose}
       />,
     );
 
-    const icon = screen.getByRole('img', { name: 'French Cuff' });
-    expect(icon).toHaveAttribute('data-icon-key', 'shirt_cuff_french');
-    expect(icon.closest('.min-h-56')).not.toBeNull();
+    expect(screen.getByRole('img', { name: 'Spread' })).toHaveAttribute('src', '/design-assets/shirt/collar/spread-preview.jpg');
+    expect(screen.getByText('Classic spread collar with balanced opening.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /keep this option/i })).toBeInTheDocument();
   });
 });

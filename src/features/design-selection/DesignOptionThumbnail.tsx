@@ -3,24 +3,33 @@ import { cn } from '../../utils/cn';
 import { DesignSvgIcon } from './designIconRegistry';
 
 type DesignOptionThumbnailProps = {
+  fallbackSvgIconKey?: string | null;
   svgIconKey?: string | null;
   imageUrl?: string | null;
   label: string;
   selected?: boolean;
   disabled?: boolean;
   className?: string;
+  imageClassName?: string;
+  imageFit?: 'cover' | 'contain';
 };
 
 export function DesignOptionThumbnail({
+  fallbackSvgIconKey,
   svgIconKey,
   imageUrl,
   label,
   selected = false,
   disabled = false,
   className,
+  imageClassName,
+  imageFit = 'contain',
 }: DesignOptionThumbnailProps) {
-  const [isBroken, setIsBroken] = useState(false);
-  const canShowImage = Boolean(imageUrl?.trim()) && !isBroken;
+  const [brokenImageUrl, setBrokenImageUrl] = useState<string | null>(null);
+  const normalizedImageUrl = imageUrl?.trim() ?? '';
+  const isBroken = Boolean(normalizedImageUrl) && brokenImageUrl === normalizedImageUrl;
+  const canShowImage = Boolean(normalizedImageUrl) && !isBroken;
+  const fallbackKey = fallbackSvgIconKey ?? svgIconKey;
 
   return (
     <div
@@ -33,15 +42,17 @@ export function DesignOptionThumbnail({
     >
       {canShowImage ? (
         <img
-          src={imageUrl ?? undefined}
+          src={normalizedImageUrl}
           alt={label}
-          className="h-full w-full object-cover"
+          className={cn('h-full w-full bg-white', imageFit === 'cover' ? 'object-cover' : 'object-contain', imageClassName)}
           loading="lazy"
-          onError={() => setIsBroken(true)}
+          decoding="async"
+          draggable={false}
+          onError={() => setBrokenImageUrl(normalizedImageUrl)}
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center bg-slate-50 p-3">
-          <DesignSvgIcon svgIconKey={svgIconKey} label={isBroken ? `${label} fallback preview` : label} className="max-h-28" />
+        <div className="flex h-full w-full items-center justify-center bg-slate-50 p-3" data-testid="design-option-svg-fallback">
+          <DesignSvgIcon svgIconKey={fallbackKey} label={isBroken ? `${label} fallback preview` : label} className="max-h-28" />
         </div>
       )}
     </div>

@@ -12,8 +12,6 @@ type DesignOptionCardProps = {
 };
 
 export function DesignOptionCard({ option, selected, selectionType, onSelect, onPreview }: DesignOptionCardProps) {
-  const thumbnailImage = option.thumbnailImage ?? option.imageUrl ?? null;
-
   return (
     <article
       className={cn(
@@ -32,10 +30,11 @@ export function DesignOptionCard({ option, selected, selectionType, onSelect, on
         <DesignOptionThumbnail
           fallbackSvgIconKey={option.fallbackSvgIconKey}
           svgIconKey={option.svgIconKey}
-          imageUrl={thumbnailImage}
+          imageUrl={option.thumbnailImage}
+          fallbackImageUrls={[option.previewImage, option.imageUrl]}
           label={option.optionName}
           selected={selected}
-          className="h-24 min-h-24 rounded border-slate-200 sm:h-28 sm:min-h-28"
+          className="h-20 min-h-20 rounded border-slate-200 sm:h-20 sm:min-h-20"
         />
         <div className="mt-2 flex min-h-10 items-start justify-between gap-1.5">
           <h4 className="line-clamp-2 text-xs font-semibold leading-4 text-slate-950">{option.optionName}</h4>

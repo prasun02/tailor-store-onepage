@@ -17,8 +17,6 @@ export function DesignOptionPreviewModal({
   onClose,
   onChoose,
 }: DesignOptionPreviewModalProps) {
-  const previewImage = option.previewImage?.trim() || null;
-
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="design-option-preview-title">
       <div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white shadow-xl">
@@ -36,7 +34,8 @@ export function DesignOptionPreviewModal({
           <DesignOptionThumbnail
             fallbackSvgIconKey={option.fallbackSvgIconKey}
             svgIconKey={option.svgIconKey}
-            imageUrl={previewImage}
+            imageUrl={option.previewImage}
+            fallbackImageUrls={[option.thumbnailImage, option.imageUrl]}
             label={option.optionName}
             selected={selected}
             className="min-h-72 rounded-lg bg-white sm:min-h-80"

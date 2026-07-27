@@ -91,6 +91,8 @@ describe('DesignOptionCard', () => {
   });
 
   it('falls back to SVG when an image path is broken without crashing', () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
     render(
       <DesignOptionThumbnail
         fallbackSvgIconKey="shirt_collar_spread"
@@ -102,11 +104,33 @@ describe('DesignOptionCard', () => {
     fireEvent.error(screen.getByRole('img', { name: 'Broken Spread' }));
 
     expect(screen.getByRole('img', { name: 'Broken Spread fallback preview' })).toHaveAttribute('data-icon-key', 'shirt_collar_spread');
+    expect(warning).toHaveBeenCalledWith('Missing design image: /design-assets/shirt/collar/missing.jpg');
+    warning.mockRestore();
+  });
+
+  it('tries the custom image before rendering the SVG fallback', () => {
+    render(
+      <DesignOptionThumbnail
+        fallbackSvgIconKey="shirt_collar_spread"
+        imageUrl="/design-assets/shirt/collar/missing-primary.jpg"
+        fallbackImageUrls={['https://example.com/custom-spread.jpg']}
+        label="Custom Spread"
+      />,
+    );
+
+    fireEvent.error(screen.getByRole('img', { name: 'Custom Spread' }));
+
+    expect(screen.getByRole('img', { name: 'Custom Spread' })).toHaveAttribute('src', 'https://example.com/custom-spread.jpg');
+    expect(screen.queryByTestId('design-option-svg-fallback')).not.toBeInTheDocument();
+
+    fireEvent.error(screen.getByRole('img', { name: 'Custom Spread' }));
+
+    expect(screen.getByTestId('design-option-svg-fallback')).toBeInTheDocument();
   });
 });
 
 describe('DesignOptionPreviewModal', () => {
-  it('falls back to SVG in the preview modal when previewImage is missing', () => {
+  it('uses thumbnailImage in the preview modal when previewImage is missing', () => {
     render(
       <DesignOptionPreviewModal
         category={category}
@@ -117,9 +141,23 @@ describe('DesignOptionPreviewModal', () => {
       />,
     );
 
+    expect(screen.getByRole('img', { name: 'Thumbnail Only' })).toHaveAttribute('src', '/design-assets/shirt/collar/spread.jpg');
+    expect(screen.queryByTestId('design-option-svg-fallback')).not.toBeInTheDocument();
+  });
+
+  it('falls back to SVG in the preview modal when every image source is missing', () => {
+    render(
+      <DesignOptionPreviewModal
+        category={category}
+        option={cuffOption}
+        selected={false}
+        onClose={vi.fn()}
+        onChoose={vi.fn()}
+      />,
+    );
+
     expect(screen.getByTestId('design-option-svg-fallback')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Thumbnail Only' })).toHaveAttribute('data-icon-key', 'shirt_collar_spread');
-    expect(document.querySelector('img[src]')).toBeNull();
+    expect(screen.getByRole('img', { name: 'French Cuff' })).toHaveAttribute('data-icon-key', 'shirt_cuff_french');
   });
 
   it('renders option.previewImage in the large preview modal', () => {

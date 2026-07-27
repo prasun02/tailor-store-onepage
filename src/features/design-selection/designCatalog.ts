@@ -390,6 +390,7 @@ const imagePathOverrides: Record<string, Record<string, string>> = {
     double_round: '/design-assets/shirt/cuff/double-round.jpg',
     double_angle: '/design-assets/shirt/cuff/double-angle.jpg',
     french_cuff: '/design-assets/shirt/cuff/french-cuff.jpg',
+    convertible_cuff: '/design-assets/shirt/cuff/convertible-cuff.jpg',
   },
   'shirt:sleeve_type': {
     full_sleeve: '/design-assets/shirt/sleeve/full-sleeve.jpg',

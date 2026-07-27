@@ -59,6 +59,7 @@ describe('built-in garment design catalog', () => {
     expect(optionFor(cuff, 'Double Round').thumbnailImage).toBe('/design-assets/shirt/cuff/double-round.jpg');
     expect(optionFor(cuff, 'Double Angle').thumbnailImage).toBe('/design-assets/shirt/cuff/double-angle.jpg');
     expect(optionFor(cuff, 'French Cuff').thumbnailImage).toBe('/design-assets/shirt/cuff/french-cuff.jpg');
+    expect(optionFor(cuff, 'Convertible Cuff').thumbnailImage).toBe('/design-assets/shirt/cuff/convertible-cuff.jpg');
 
     const sleeve = categoryFor('Shirt', 'Sleeve Type');
     expect(optionFor(sleeve, 'Full Sleeve').thumbnailImage).toBe('/design-assets/shirt/sleeve/full-sleeve.jpg');
@@ -72,6 +73,13 @@ describe('built-in garment design catalog', () => {
     expect(optionFor(pocket, 'Patch Angled').thumbnailImage).toBe('/design-assets/shirt/pocket/patch-angled.jpg');
     expect(optionFor(pocket, 'Chest Pocket With Flap').thumbnailImage).toBe('/design-assets/shirt/pocket/chest-pocket-with-flap.jpg');
     expect(optionFor(pocket, 'Hidden Pocket').thumbnailImage).toBe('/design-assets/shirt/pocket/hidden-pocket.jpg');
+
+    for (const category of getBuiltInDesignCategories('Shirt')) {
+      for (const option of category.options) {
+        expect(option.thumbnailImage).not.toMatch(/^\/?public\//);
+        expect(option.previewImage).not.toMatch(/^\/?public\//);
+      }
+    }
   });
 
   it('uses local image assets for suit lapel options', () => {

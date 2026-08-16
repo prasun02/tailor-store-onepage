@@ -54,9 +54,9 @@ describe('preview utilities', () => {
     expect(summary.fabricReferenceUrl).toBe('https://example.com/fabric.jpg');
     expect(summary.warning).toBe(ESTIMATED_PREVIEW_WARNING);
     expect(summary.keyMeasurements).toEqual([
-      { key: 'chest', label: 'Chest', value: '40' },
-      { key: 'waist', label: 'Waist', value: '37' },
-      { key: 'shirt_length', label: 'Shirt Length', value: '29' },
+      { key: 'chest', label: 'Chest', value: '40 in' },
+      { key: 'waist', label: 'Waist', value: '37 in' },
+      { key: 'shirt_length', label: 'Shirt Length', value: '29 in' },
     ]);
     expect(summary.styleSummary).toEqual(expect.arrayContaining(['Sleeve Type: Full sleeve', 'Fit: Slim fit']));
     expect(summary.styleSummary).toEqual(expect.arrayContaining(['Collar Type: Spread Collar']));

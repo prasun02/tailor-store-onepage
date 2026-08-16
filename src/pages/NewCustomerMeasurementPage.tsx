@@ -7,6 +7,12 @@ import { DynamicField } from '../features/measurements/components/DynamicField';
 import { displayDynamicValue } from '../features/measurements/components/display';
 import { normalizeDynamicValueMap, validateMeasurementValues, type DynamicValueMap } from '../features/measurements/dynamicValidation';
 import {
+  convertMeasurementValues,
+  formatMeasurementUnit,
+  formatMeasurementValue,
+  measurementUnitName,
+} from '../features/measurements/measurementDisplay';
+import {
   useActiveMeasurementFields,
   useCreateMeasurementVersion,
   useLatestMeasurementForGarment,
@@ -21,12 +27,13 @@ export function NewCustomerMeasurementPage() {
   const navigate = useNavigate();
   const { customerId } = useParams();
   const [searchParams] = useSearchParams();
-  const { currentRole, currentShopId } = useShop();
+  const { currentRole, currentShop, currentShopId } = useShop();
   const initialGarmentTypeId = searchParams.get('garmentTypeId') ?? '';
   const copyFromId = searchParams.get('copyFrom');
   const [garmentTypeId, setGarmentTypeId] = useState(initialGarmentTypeId);
-  const [unit, setUnit] = useState<MeasurementUnit>('inch');
+  const [unit, setUnit] = useState<MeasurementUnit>(() => currentShop?.default_measurement_unit ?? 'inch');
   const [values, setValues] = useState<DynamicValueMap>({});
+  const [unitNotice, setUnitNotice] = useState('');
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const contextQuery = useNewMeasurementContext(currentShopId, customerId);
@@ -36,7 +43,29 @@ export function NewCustomerMeasurementPage() {
   const createMeasurement = useCreateMeasurementVersion(currentShopId ?? '', customerId ?? '');
   const canCreate = canCreateMeasurements(currentRole);
   const fields = fieldsQuery.data ?? [];
-  const latestValues = useMemo(() => normalizeDynamicValueMap(latestQuery.data?.values), [latestQuery.data]);
+  const latestValues = useMemo(
+    () => normalizeDynamicValueMap(convertMeasurementValues(
+      normalizeDynamicValueMap(latestQuery.data?.values),
+      latestQuery.data?.unit ?? unit,
+      unit,
+    )),
+    [latestQuery.data, unit],
+  );
+  const copyValues = useMemo(
+    () => normalizeDynamicValueMap(convertMeasurementValues(
+      copyQuery.data?.values ?? {},
+      copyQuery.data?.unit ?? unit,
+      unit,
+    )),
+    [copyQuery.data, unit],
+  );
+
+  function changeUnit(nextUnit: MeasurementUnit) {
+    if (nextUnit === unit) return;
+    setValues((current) => normalizeDynamicValueMap(convertMeasurementValues(current, unit, nextUnit)));
+    setUnit(nextUnit);
+    setUnitNotice('Measurement unit changed. Existing values converted to ' + measurementUnitName(nextUnit) + '.');
+  }
 
   if (!canCreate) {
     return <EmptyState icon={ShieldAlert} title="Measurements are restricted" message="Only owners, managers, staff, cutters, and tailors can create measurement versions." />;
@@ -81,18 +110,21 @@ export function NewCustomerMeasurementPage() {
           </label>
           <label className="block space-y-2">
             <span className="text-sm font-medium text-slate-700">Unit</span>
-            <select value={unit} onChange={(event) => setUnit(event.target.value as MeasurementUnit)} className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-950 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100">
-              <option value="inch">inch</option>
-              <option value="cm">cm</option>
+            <select value={unit} onChange={(event) => changeUnit(event.target.value as MeasurementUnit)} className="min-h-10 w-full rounded-sm border border-slate-300 bg-white px-2.5 text-sm text-slate-950 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-100">
+              <option value="inch">Inches</option>
+              <option value="cm">Centimeters</option>
             </select>
           </label>
         </div>
+        {unitNotice ? <p className="text-xs font-semibold text-brand-800" role="status">{unitNotice}</p> : null}
 
         {copyQuery.data && copyFromId ? (
           <CopyPanel
             title="Copy selected previous version"
-            values={copyQuery.data}
-            onCopy={() => setValues(normalizeDynamicValueMap(copyQuery.data))}
+            values={copyValues}
+            unit={unit}
+            note={copyQuery.data.unit !== unit ? `Previous measurement converted from ${measurementUnitName(copyQuery.data.unit)} to ${measurementUnitName(unit)}.` : undefined}
+            onCopy={() => setValues(copyValues)}
           />
         ) : null}
 
@@ -100,6 +132,8 @@ export function NewCustomerMeasurementPage() {
           <CopyPanel
             title="Copy current measurement"
             values={latestValues}
+            unit={unit}
+            note={latestQuery.data?.unit && latestQuery.data.unit !== unit ? `Previous measurement converted from ${measurementUnitName(latestQuery.data.unit)} to ${measurementUnitName(unit)}.` : undefined}
             onCopy={() => setValues(latestValues)}
           />
         ) : null}
@@ -117,8 +151,8 @@ export function NewCustomerMeasurementPage() {
               type={field.field_type}
               value={values[field.field_key]}
               required={field.is_required}
-              unitLabel={field.unit ?? unit}
-              placeholder={field.placeholder}
+              unitLabel={formatMeasurementUnit(unit)}
+              placeholder={'Enter ' + field.label.toLowerCase() + ' in ' + (unit === 'cm' ? 'cm' : 'inches')}
               helpText={field.help_text}
               minimum={field.minimum_value}
               maximum={field.maximum_value}
@@ -144,7 +178,19 @@ export function NewCustomerMeasurementPage() {
   );
 }
 
-function CopyPanel({ title, values, onCopy }: { title: string; values: DynamicValueMap; onCopy: () => void }) {
+function CopyPanel({
+  title,
+  values,
+  unit,
+  note,
+  onCopy,
+}: {
+  title: string;
+  values: DynamicValueMap;
+  unit: MeasurementUnit;
+  note?: string;
+  onCopy: () => void;
+}) {
   const previewEntries = Object.entries(values).slice(0, 4);
 
   return (
@@ -156,11 +202,12 @@ function CopyPanel({ title, values, onCopy }: { title: string; values: DynamicVa
             {previewEntries.length > 0
               ? previewEntries.map(([key, value]) => (
                   <span key={key}>
-                    {key}: {displayDynamicValue(value)}
+                    {key}: {formatMeasurementValue(displayDynamicValue(value), unit)}
                   </span>
                 ))
               : 'No stored values'}
           </p>
+          {note ? <p className="mt-1 text-xs font-semibold text-brand-800">{note}</p> : null}
         </div>
         <button type="button" onClick={onCopy} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-white px-3 text-sm font-semibold text-brand-700 shadow-sm hover:bg-brand-100">
           <Copy aria-hidden="true" className="h-4 w-4" />

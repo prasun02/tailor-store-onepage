@@ -41,11 +41,17 @@ import {
 import type { SelectedDesignDetailsSnapshot } from '../features/design-selection/designSelectionTypes';
 import type { GarmentDesign } from '../features/designs/types';
 import { DynamicField } from '../features/measurements/components/DynamicField';
-import { jsonObject, optionObjects } from '../features/measurements/components/display';
+import { optionObjects } from '../features/measurements/components/display';
 import { useMeasurementFields, useStyleFields } from '../features/measurements/configurationHooks';
 import { validateFabricReferenceDetails, validateMeasurementDetails } from '../features/orders/orderFlowValidation';
 import { createMeasurementVersion } from '../features/measurements/measurementService';
 import { measurementSectionsForGarment, relevantMeasurementFields } from '../features/measurements/designAwareFields';
+import {
+  convertMeasurementValues,
+  formatMeasurementUnit,
+  measurementDisplayEntries,
+  measurementUnitName,
+} from '../features/measurements/measurementDisplay';
 import type { GarmentType, MeasurementField, MeasurementSet } from '../features/measurements/types';
 import { dueAfterAdvance, lineTotal, subtotal, totalAfterDiscount } from '../features/orders/orderCalculations';
 import { useCreateOrder, useCustomerMeasurementsForOrder, useOrderCustomerSearch, useOrderWizardContext } from '../features/orders/orderHooks';
@@ -74,12 +80,11 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue';
 
 const steps = [
   'Customer Info',
-  'Garment Item',
-  'Choose Garment Design Model',
-  'Customize Design Details',
+  'Garment + Design Model',
+  'Design Details',
   'Measurement + Fabric',
   'Payment + Delivery',
-  'Final Preview + Confirm',
+  'Preview + Confirm',
 ];
 
 type CustomerDraft = {
@@ -109,10 +114,9 @@ function newOrderItem(unit: MeasurementUnit): OrderItemFormValues {
 }
 
 function actionLabelForStep(stepIndex: number): string {
-  if (stepIndex === 1) return 'Choose Design Model';
-  if (stepIndex === 2) return 'Customize Design Details';
-  if (stepIndex === 3) return 'Continue to Measurement';
-  if (stepIndex === 5) return 'Review Preview';
+  if (stepIndex === 1) return 'Customize Design Details';
+  if (stepIndex === 2) return 'Continue to Measurement';
+  if (stepIndex === 4) return 'Review Preview';
   return 'Continue';
 }
 
@@ -208,7 +212,7 @@ export function NewOrderPage() {
       measurementValues: {},
     });
     if (allItemsHaveModels) {
-      setStep(3);
+      setStep(2);
     }
   }
 
@@ -249,22 +253,17 @@ export function NewOrderPage() {
     if (targetStep === 1) {
       values.items.forEach((item, index) => {
         if (!item.garmentTypeId) nextErrors[`items.${index}.garmentTypeId`] = 'Select a garment item.';
+        if (item.garmentTypeId && !hasDesignModelSelection(item.designSnapshot)) nextErrors[`items.${index}.designModel`] = 'Choose a garment design model.';
       });
     }
 
     if (targetStep === 2) {
       values.items.forEach((item, index) => {
-        if (!hasDesignModelSelection(item.designSnapshot)) nextErrors[`items.${index}.designModel`] = 'Choose a garment design model.';
-      });
-    }
-
-    if (targetStep === 3) {
-      values.items.forEach((item, index) => {
         if (!hasDesignSelections(item.designSnapshot)) nextErrors[`items.${index}.designSnapshot`] = 'Customize design details before measurement.';
       });
     }
 
-    if (targetStep === 4) {
+    if (targetStep === 3) {
       Object.assign(nextErrors, validateMeasurementDetails({
         items: values.items,
         measurementFields: allMeasurementFieldsQuery.data ?? [],
@@ -276,7 +275,7 @@ export function NewOrderPage() {
       }));
     }
 
-    if (targetStep === 5) {
+    if (targetStep === 4) {
       values.items.forEach((item, index) => {
         if (Number(item.quantity) <= 0) nextErrors[`items.${index}.quantity`] = 'Quantity must be greater than zero.';
         if (Number(item.unitPrice) < 0) nextErrors[`items.${index}.unitPrice`] = 'Unit price cannot be negative.';
@@ -358,7 +357,7 @@ export function NewOrderPage() {
     setFlowError('');
     setShouldPrintAfterCreate(printAfterCreate);
 
-    const validationErrorsByStep = [0, 1, 2, 3, 4, 5].map((index) => ({ index, errors: collectStepErrors(index) }));
+    const validationErrorsByStep = [0, 1, 2, 3, 4].map((index) => ({ index, errors: collectStepErrors(index) }));
     const firstInvalidStep = validationErrorsByStep.find((entry) => Object.keys(entry.errors).length > 0);
     const mergedErrors = validationErrorsByStep.reduce<Record<string, string>>((acc, entry) => ({ ...acc, ...entry.errors }), {});
 
@@ -380,7 +379,7 @@ export function NewOrderPage() {
           nextErrors[issue.path.join('.')] = issue.message;
         }
         setErrors(nextErrors);
-        setStep(parsed.error.issues.some((issue) => issue.path[0] === 'items') ? 4 : 5);
+        setStep(parsed.error.issues.some((issue) => issue.path[0] === 'items') ? 3 : 4);
         return;
       }
 
@@ -399,7 +398,32 @@ export function NewOrderPage() {
 
           itemsWithMeasurements.push({ ...item, measurementSetId: measurement.id });
         } else {
-          itemsWithMeasurements.push(item);
+          const previousMeasurement = measurements.find((measurement) => measurement.id === item.measurementSetId);
+
+          if (previousMeasurement && previousMeasurement.unit !== item.measurementUnit) {
+            const convertedValues = convertMeasurementValues(
+              recordFromUnknown(previousMeasurement.values),
+              previousMeasurement.unit,
+              item.measurementUnit,
+            );
+            const convertedMeasurement = await createMeasurementVersion({
+              shopId: currentShopId,
+              customerId,
+              garmentTypeId: item.garmentTypeId,
+              unit: item.measurementUnit,
+              values: convertedValues,
+              notes: `Converted from ${measurementUnitName(previousMeasurement.unit)} for this order.`,
+            });
+
+            itemsWithMeasurements.push({
+              ...item,
+              measurementMode: 'new',
+              measurementSetId: convertedMeasurement.id,
+              measurementValues: convertedValues,
+            });
+          } else {
+            itemsWithMeasurements.push(item);
+          }
         }
       }
 
@@ -445,14 +469,16 @@ export function NewOrderPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <header className="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 text-center sm:text-left">
-            <h1 className="text-xl font-semibold text-slate-950">New Order</h1>
-            <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
-              {appBrand.subtitle}
-            </p>
+    <div className="min-w-0 space-y-3" data-testid="compact-order-workspace">
+      <header className="border border-slate-300 bg-slate-50 px-3 py-2" data-testid="new-order-software-toolbar">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h1 className="text-lg font-semibold text-slate-950">New Order</h1>
+              <p className="text-xs font-semibold uppercase text-slate-500" aria-live="polite">Section {step + 1} of {steps.length}</p>
+            </div>
+            <p className="text-sm font-semibold text-brand-800">{steps[step]}</p>
+            {selectedCustomer ? <p className="mt-0.5 truncate text-xs text-slate-600">Selected: {selectedCustomerText}</p> : null}
           </div>
           <button
             type="button"
@@ -460,19 +486,14 @@ export function NewOrderPage() {
               setSelectedCustomer(null);
               setValues((current) => ({ ...current, customerId: '' }));
             }}
-            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-brand-700 bg-white px-4 text-sm font-semibold text-brand-800 hover:bg-brand-50"
+            className="inline-flex min-h-9 items-center justify-center rounded-sm border border-brand-700 bg-white px-3 text-sm font-semibold text-brand-800 hover:bg-brand-50"
           >
-            New customer entry
+            New customer
           </button>
         </div>
-        {selectedCustomer ? <p className="mt-2 text-center text-xs font-semibold text-slate-600 sm:text-left">Selected: {selectedCustomerText}</p> : null}
       </header>
-      <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm" aria-live="polite">
-        <p className="text-xs font-semibold uppercase text-slate-500">Section {step + 1} of {steps.length}</p>
-        <h2 className="mt-0.5 text-lg font-semibold text-slate-950">{steps[step]}</h2>
-      </div>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <section className="min-w-0 border border-slate-300 bg-white p-3" data-testid="compact-order-panel">
         {step === 0 ? (
           <CustomerStep
             search={search}
@@ -493,38 +514,36 @@ export function NewOrderPage() {
         ) : null}
 
         {step === 1 ? (
-          <GarmentDesignStep
-            items={values.items}
-            garments={contextQuery.data.garments}
-            defaultUnit={defaultUnit}
-            onAddItem={() => setValues((current) => ({ ...current, items: [...current.items, newOrderItem(defaultUnit)] }))}
-            onRemoveItem={(itemId) => setValues((current) => ({ ...current, items: current.items.filter((item) => item.id !== itemId) }))}
-            onUpdateItem={updateItem}
-            errors={errors}
-            onChooseDesignModel={() => setStep(2)}
-          />
+          <div className="space-y-4">
+            <GarmentDesignStep
+              items={values.items}
+              garments={contextQuery.data.garments}
+              defaultUnit={defaultUnit}
+              onAddItem={() => setValues((current) => ({ ...current, items: [...current.items, newOrderItem(defaultUnit)] }))}
+              onRemoveItem={(itemId) => setValues((current) => ({ ...current, items: current.items.filter((item) => item.id !== itemId) }))}
+              onUpdateItem={updateItem}
+              errors={errors}
+            />
+            <GarmentDesignModelStep
+              items={values.items}
+              garments={contextQuery.data.garments}
+              errors={errors}
+              onChooseModel={chooseGarmentDesignModel}
+            />
+          </div>
         ) : null}
 
         {step === 2 ? (
-          <GarmentDesignModelStep
-            items={values.items}
-            garments={contextQuery.data.garments}
-            errors={errors}
-            onChooseModel={chooseGarmentDesignModel}
-          />
-        ) : null}
-
-        {step === 3 ? (
           <DesignSelectionStep
             items={values.items}
             garments={contextQuery.data.garments}
             errors={errors}
             onUpdateItem={updateItem}
-            onContinueToMeasurement={() => setStep(4)}
+            onContinueToMeasurement={() => setStep(3)}
           />
         ) : null}
 
-        {step === 4 ? (
+        {step === 3 ? (
           <MeasurementFabricStep
             customerId={values.customerId}
             items={values.items}
@@ -537,7 +556,7 @@ export function NewOrderPage() {
           />
         ) : null}
 
-        {step === 5 ? (
+        {step === 4 ? (
           <PaymentDeliveryStep
             values={values}
             garments={contextQuery.data.garments}
@@ -549,7 +568,7 @@ export function NewOrderPage() {
           />
         ) : null}
 
-        {step === 6 ? (
+        {step === 5 ? (
           <FinalPreviewStep
             values={values}
             customerDraft={customerDraft}
@@ -570,12 +589,12 @@ export function NewOrderPage() {
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-3 rounded-lg border border-brand-200 bg-white p-3 shadow-panel sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 border border-slate-300 bg-slate-50 p-2.5 sm:flex-row sm:items-center sm:justify-between" data-testid="order-action-bar">
         <button
           type="button"
           disabled={step === 0}
           onClick={() => setStep((current) => Math.max(current - 1, 0))}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border border-brand-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
           Back
@@ -584,7 +603,7 @@ export function NewOrderPage() {
           <button
             type="button"
             onClick={saveBrowserDraft}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-brand-50"
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border border-brand-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-brand-50"
           >
             <Save aria-hidden="true" className="h-4 w-4" />
             Save Draft
@@ -592,7 +611,7 @@ export function NewOrderPage() {
           <button
             type="button"
             onClick={loadBrowserDraft}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-brand-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-brand-50"
+            className="inline-flex min-h-9 items-center justify-center rounded-sm border border-brand-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-brand-50"
           >
             Load Draft
           </button>
@@ -600,7 +619,7 @@ export function NewOrderPage() {
             <button
               type="button"
               onClick={continueToNextStep}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
             >
               {actionLabelForStep(step)}
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -611,7 +630,7 @@ export function NewOrderPage() {
                 type="button"
                 disabled={createOrder.isPending || createCustomer.isPending || updateCustomer.isPending}
                 onClick={() => void confirmOrder(false)}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
               >
                 <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
                 Confirm Order
@@ -620,7 +639,7 @@ export function NewOrderPage() {
                 type="button"
                 disabled={createOrder.isPending || createCustomer.isPending || updateCustomer.isPending}
                 onClick={() => void confirmOrder(true)}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand-600 bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50"
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border border-brand-600 bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50"
               >
                 <ReceiptText aria-hidden="true" className="h-4 w-4" />
                 {shouldPrintAfterCreate ? 'Preparing Token' : 'Confirm and Print Token'}
@@ -722,7 +741,6 @@ export function GarmentDesignStep({
   onRemoveItem,
   onUpdateItem,
   errors,
-  onChooseDesignModel,
 }: {
   items: OrderItemFormValues[];
   garments: GarmentType[];
@@ -731,7 +749,6 @@ export function GarmentDesignStep({
   onRemoveItem: (itemId: string) => void;
   onUpdateItem: (itemId: string, patch: Partial<OrderItemFormValues>) => void;
   errors: Record<string, string>;
-  onChooseDesignModel?: () => void;
 }) {
   function resetForGarment(itemId: string, garmentTypeId: string) {
     onUpdateItem(itemId, {
@@ -770,15 +787,7 @@ export function GarmentDesignStep({
               </div>
 
               <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
-                <button
-                  type="button"
-                  disabled={!item.garmentTypeId}
-                  onClick={onChooseDesignModel}
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Sparkles aria-hidden="true" className="h-4 w-4" />
-                  Choose Design Model
-                </button>
+
                 {items.length > 1 ? (
                   <button type="button" onClick={() => onRemoveItem(item.id)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 hover:bg-red-50">
                     <Trash2 aria-hidden="true" className="h-4 w-4" />
@@ -901,7 +910,7 @@ export function DesignSelectionStep({
                 type="button"
                 disabled={!item.garmentTypeId}
                 onClick={() => setModalItemId(item.id)}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Sparkles aria-hidden="true" className="h-4 w-4" />
                 Customize Design Details
@@ -1120,6 +1129,23 @@ function MeasurementItemEditor({
   const selectedMeasurement = garmentMeasurements.find((measurement) => measurement.id === item.measurementSetId);
   const itemErrorPrefix = `items.${index}`;
   const measurementFields = measurementFieldsForGarment(garment?.name, item.garmentTypeId, item.measurementUnit, measurementFieldsQuery.data ?? []);
+  const [unitNotice, setUnitNotice] = useState('');
+
+  function updateMeasurementUnit(nextUnit: MeasurementUnit) {
+    if (nextUnit === item.measurementUnit) return;
+
+    const hasEnteredValues = filledEntryCount(item.measurementValues) > 0;
+    const nextValues = item.measurementMode === 'new'
+      ? convertMeasurementValues(item.measurementValues, item.measurementUnit, nextUnit)
+      : item.measurementValues;
+
+    onUpdate({ measurementUnit: nextUnit, measurementValues: nextValues });
+    setUnitNotice(
+      hasEnteredValues
+        ? 'Measurement unit changed. Existing values converted to ' + measurementUnitName(nextUnit) + '.'
+        : 'Measurement unit changed to ' + measurementUnitName(nextUnit) + '.',
+    );
+  }
 
   return (
     <section className="space-y-4 rounded-lg border border-brand-200 bg-white p-4 shadow-panel">
@@ -1135,6 +1161,25 @@ function MeasurementItemEditor({
 
       <SelectedDesignDetailsSummary designSnapshot={recordFromUnknown(item.designSnapshot)} />
 
+      <section className="rounded-md border border-slate-300 bg-slate-50 p-3">
+        <div className="max-w-sm">
+          <SelectBox
+            label="Measurement unit"
+            value={item.measurementUnit}
+            onChange={(value) => updateMeasurementUnit(value as MeasurementUnit)}
+            options={[
+              { value: 'inch', label: 'Inches' },
+              { value: 'cm', label: 'Centimeters' },
+            ]}
+          />
+        </div>
+        {unitNotice ? <p className="mt-2 text-xs font-semibold text-brand-800" role="status">{unitNotice}</p> : null}
+        {selectedMeasurement && selectedMeasurement.unit !== item.measurementUnit ? (
+          <p className="mt-2 text-xs font-semibold text-brand-800" role="status">
+            Previous measurement converted from {measurementUnitName(selectedMeasurement.unit)} to {measurementUnitName(item.measurementUnit)}.
+          </p>
+        ) : null}
+      </section>
 
       <section className="rounded-lg border border-brand-200 bg-white p-4 shadow-sm">
         <h3 className="text-sm font-semibold text-slate-950">Measurement Source</h3>
@@ -1170,7 +1215,13 @@ function MeasurementItemEditor({
               onChange={(value) => onUpdate({ measurementSetId: value })}
               options={garmentMeasurements.map((measurement) => ({ value: measurement.id, label: `Version ${measurement.version_number}${measurement.is_current ? ' (current)' : ''}` }))}
             />
-            {selectedMeasurement ? <Snapshot title="Selected measurements" values={jsonObject(selectedMeasurement.values)} /> : null}
+            {selectedMeasurement ? (
+              <Snapshot
+                title="Selected measurements"
+                values={measurementValuesForItem(item, measurements)}
+                measurementUnit={item.measurementUnit}
+              />
+            ) : null}
             {item.garmentTypeId && customerId ? (
               <Link to={`/customers/${customerId}/measurements/new?garmentTypeId=${item.garmentTypeId}`} className="mt-3 inline-block text-sm font-semibold text-brand-700 underline">
                 Create a new measurement separately
@@ -1383,8 +1434,9 @@ function stylePlaceholder(label: string): string {
   return `Select ${label.toLowerCase()}`;
 }
 
-function measurementPlaceholder(label: string): string {
-  return `Enter ${label.toLowerCase()} size`;
+function measurementPlaceholder(label: string, unit: MeasurementUnit): string {
+  const unitLabel = unit === 'cm' ? 'cm' : 'inches';
+  return `Enter ${label.toLowerCase()} in ${unitLabel}`;
 }
 
 type MeasurementFieldTemplate = {
@@ -1540,7 +1592,7 @@ function FabricReferenceSection({
         <button
           type="button"
           onClick={() => chooseMode('upload')}
-          className={cn('inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold', mode === 'upload' ? 'border-brand-700 bg-brand-900 text-white' : 'border-brand-200 bg-white text-slate-700 hover:bg-brand-50')}
+          className={cn('inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border px-3 text-sm font-semibold', mode === 'upload' ? 'border-brand-700 bg-brand-900 text-white' : 'border-brand-200 bg-white text-slate-700 hover:bg-brand-50')}
         >
           <Upload aria-hidden="true" className="h-4 w-4" />
           Upload Image
@@ -1548,7 +1600,7 @@ function FabricReferenceSection({
         <button
           type="button"
           onClick={() => chooseMode('url')}
-          className={cn('inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold', mode === 'url' ? 'border-brand-700 bg-brand-900 text-white' : 'border-brand-200 bg-white text-slate-700 hover:bg-brand-50')}
+          className={cn('inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border px-3 text-sm font-semibold', mode === 'url' ? 'border-brand-700 bg-brand-900 text-white' : 'border-brand-200 bg-white text-slate-700 hover:bg-brand-50')}
         >
           <LinkIcon aria-hidden="true" className="h-4 w-4" />
           Use URL
@@ -1556,7 +1608,7 @@ function FabricReferenceSection({
         <button
           type="button"
           onClick={() => chooseMode('skip')}
-          className={cn('inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold', mode === 'skip' ? 'border-brand-700 bg-brand-900 text-white' : 'border-brand-200 bg-white text-slate-700 hover:bg-brand-50')}
+          className={cn('inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border px-3 text-sm font-semibold', mode === 'skip' ? 'border-brand-700 bg-brand-900 text-white' : 'border-brand-200 bg-white text-slate-700 hover:bg-brand-50')}
         >
           <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
           Skip
@@ -1671,17 +1723,6 @@ function NewMeasurementEditor({
 
   return (
     <div className="mt-4">
-      <div className="grid gap-4 md:grid-cols-2">
-        <SelectBox
-          label="Measurement unit"
-          value={item.measurementUnit}
-          onChange={(value) => onUpdate({ measurementUnit: value as MeasurementUnit })}
-          options={[
-            { value: 'inch', label: 'Inches' },
-            { value: 'cm', label: 'Centimeters' },
-          ]}
-        />
-      </div>
 
       <section className="mt-4 rounded-lg border border-brand-200 bg-brand-50 p-4" data-testid="adaptive-measurement-guidance">
         <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Measurements based on final style</p>
@@ -1712,8 +1753,8 @@ function NewMeasurementEditor({
                     type={field.field_type}
                     value={item.measurementValues[field.field_key] as string | number | boolean | string[] | null | undefined}
                     required={field.is_required}
-                    unitLabel={field.unit}
-                    placeholder={field.placeholder ?? measurementPlaceholder(field.label)}
+                    unitLabel={formatMeasurementUnit(item.measurementUnit)}
+                    placeholder={measurementPlaceholder(field.label, item.measurementUnit)}
                     helpText={field.help_text}
                     minimum={field.minimum_value}
                     maximum={field.maximum_value}
@@ -1835,6 +1876,7 @@ export function PreviewGarmentStep({
               garmentName={garment?.name ?? 'Garment'}
               designSnapshot={recordFromUnknown(item.designSnapshot)}
               measurementValues={measurementValues}
+              measurementUnit={item.measurementUnit}
               fabricReferenceUrl={fabricReferenceUrl}
             />
             <GarmentPreviewCard
@@ -1846,6 +1888,7 @@ export function PreviewGarmentStep({
               fabricReferenceUrl={fabricReferenceUrl}
               previewVideoUrl={design?.preview_video_url ?? item.previewVideoUrl}
               measurementValues={measurementValues}
+              measurementUnit={item.measurementUnit}
               styleValues={{ ...designDetailStyleValues, ...item.styleValues }}
               previewSummary={previewSummary}
             />
@@ -1854,19 +1897,19 @@ export function PreviewGarmentStep({
       })}
       <div className="no-print flex flex-col gap-2 rounded-lg border border-brand-200 bg-brand-50 p-3 sm:flex-row sm:items-center sm:justify-end">
         {onBackToStyle ? (
-          <button type="button" onClick={onBackToStyle} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-brand-50">
+          <button type="button" onClick={onBackToStyle} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border border-brand-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-brand-50">
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             Back to Design Details
           </button>
         ) : null}
         {onBackToMeasurement ? (
-          <button type="button" onClick={onBackToMeasurement} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-brand-50">
+          <button type="button" onClick={onBackToMeasurement} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border border-brand-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-brand-50">
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             Back to Measurement
           </button>
         ) : null}
         {onContinue ? (
-          <button type="button" onClick={onContinue} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+          <button type="button" onClick={onContinue} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
             Continue
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -2073,7 +2116,7 @@ export function FinalPreviewStep({
                 </PreviewSection>
 
                 <PreviewSection title="Measurement Summary">
-                  <PreviewMeasurementTable values={measurementValues} />
+                  <PreviewMeasurementTable values={measurementValues} measurementUnit={item.measurementUnit} />
                 </PreviewSection>
               </div>
 
@@ -2091,6 +2134,7 @@ export function FinalPreviewStep({
                     garmentName={garment?.name ?? 'Garment'}
                     designSnapshot={recordFromUnknown(item.designSnapshot)}
                     measurementValues={measurementValues}
+                    measurementUnit={item.measurementUnit}
                     fabricReferenceUrl={fabricReferenceUrl}
                     compact
                   />
@@ -2139,8 +2183,14 @@ function PreviewLine({ label, value, wide = false }: { label: string; value: str
   );
 }
 
-function PreviewMeasurementTable({ values }: { values: Record<string, unknown> }) {
-  const entries = displayEntries(values);
+export function PreviewMeasurementTable({
+  values,
+  measurementUnit,
+}: {
+  values: Record<string, unknown>;
+  measurementUnit: MeasurementUnit;
+}) {
+  const entries = measurementDisplayEntries(values, measurementUnit);
 
   if (entries.length === 0) {
     return <p className="text-sm text-slate-500">No measurement entered.</p>;
@@ -2206,8 +2256,16 @@ function Summary({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Snapshot({ title, values }: { title: string; values: Record<string, unknown> }) {
-  const entries = displayEntries(values);
+function Snapshot({
+  title,
+  values,
+  measurementUnit,
+}: {
+  title: string;
+  values: Record<string, unknown>;
+  measurementUnit?: MeasurementUnit;
+}) {
+  const entries = measurementUnit ? measurementDisplayEntries(values, measurementUnit) : displayEntries(values);
   if (entries.length === 0) return null;
 
   return (

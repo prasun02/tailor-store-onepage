@@ -161,7 +161,7 @@ function StyleHarness({ initialItem = item(), errors = {} }: { initialItem?: Ord
   );
 }
 
-function MeasurementHarness({ initialItem = item(), errors = {} }: { initialItem?: OrderItemFormValues; errors?: Record<string, string> }) {
+function MeasurementHarness({ initialItem = item(), errors = {}, savedMeasurements = measurements }: { initialItem?: OrderItemFormValues; errors?: Record<string, string>; savedMeasurements?: MeasurementSet[] }) {
   const [items, setItems] = useState<OrderItemFormValues[]>([initialItem]);
 
   return (
@@ -170,7 +170,7 @@ function MeasurementHarness({ initialItem = item(), errors = {} }: { initialItem
         customerId="customer-1"
         items={items}
         garments={garments}
-        measurements={measurements}
+        measurements={savedMeasurements}
         defaultUnit="inch"
         errors={errors}
         onUpdateItem={(itemId, patch) => setItems((current) => current.map((entry) => (entry.id === itemId ? { ...entry, ...patch } : entry)))}
@@ -216,6 +216,49 @@ describe('New order style, measurement, and fabric flow', () => {
     expect(screen.queryByText(/\?{2,}/)).not.toBeInTheDocument();
   });
 
+  it('changes every measurement label, placeholder, and existing value with the selected unit', async () => {
+    const user = userEvent.setup();
+    render(<MeasurementHarness initialItem={item({ measurementUnit: 'inch', measurementValues: { shirt_length: 29 } })} />);
+
+    const measurement = screen.getByLabelText(/^Shirt length/i);
+    expect(measurement).toHaveValue(29);
+    expect(measurement).toHaveAttribute('placeholder', 'Enter shirt length in inches');
+    expect(screen.getAllByText('in').length).toBeGreaterThan(0);
+
+    await user.selectOptions(screen.getByLabelText(/measurement unit/i), 'cm');
+
+    expect(screen.getByLabelText(/^Shirt length/i)).toHaveValue(73.7);
+    expect(screen.getByLabelText(/^Shirt length/i)).toHaveAttribute('placeholder', 'Enter shirt length in cm');
+    expect(screen.getAllByText('cm').length).toBeGreaterThan(0);
+    expect(screen.getByText('Measurement unit changed. Existing values converted to centimeters.')).toBeInTheDocument();
+  });
+
+  it('converts a previous measurement for display and explains the source and target units', () => {
+    const savedMeasurements: MeasurementSet[] = [{
+      id: 'measurement-inch',
+      shop_id: 'shop-1',
+      customer_id: 'customer-1',
+      garment_type_id: 'garment-shirt',
+      version_number: 2,
+      unit: 'inch',
+      values: { shirt_length: 29 },
+      notes: null,
+      measured_at: '2026-07-01T00:00:00.000Z',
+      measured_by: 'user-1',
+      is_current: true,
+      created_at: '2026-07-01T00:00:00.000Z',
+    }];
+
+    render(
+      <MeasurementHarness
+        initialItem={item({ measurementMode: 'previous', measurementSetId: 'measurement-inch', measurementUnit: 'cm', measurementValues: {} })}
+        savedMeasurements={savedMeasurements}
+      />,
+    );
+
+    expect(screen.getByText('Previous measurement converted from inches to centimeters.')).toBeInTheDocument();
+    expect(screen.getByText('73.7 cm')).toBeInTheDocument();
+  });
   it('shows measurement before fabric reference in the separated workflow', () => {
     render(
       <>
@@ -260,7 +303,7 @@ describe('New order style, measurement, and fabric flow', () => {
     expect(screen.getByText('Fabric / Cloth Reference')).toBeInTheDocument();
     expect(screen.getAllByText(/Full sleeve/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Spread Collar/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText('29').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('29 in').length).toBeGreaterThan(0);
     expect(screen.queryByText('https://example.com/fabric.jpg')).not.toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /open image/i }).some((link) => link.getAttribute('href') === 'https://example.com/fabric.jpg')).toBe(true);
     expect(screen.getByText('Estimated visual preview. Final fitting depends on tailoring and fabric behavior.')).toBeInTheDocument();

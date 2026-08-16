@@ -22,7 +22,8 @@ import { Loading } from '../components/ui/Loading';
 import { useArchiveOrder, useChangeOrderItemStatus, useConfirmOrderDelivery, useOrderDetail, useVoidOrderPayment } from '../features/orders/orderHooks';
 import { voidPaymentSchema } from '../features/orders/orderSchemas';
 import { SelectedDesignSummary as SelectedDesignDetailsSummary } from '../features/design-selection/SelectedDesignSummary';
-import { designDisplayForOrderItem, displayEntries, previewSummaryEntries, recordFromUnknown, type DisplayEntry } from '../features/orders/orderDisplayUtils';
+import { designDisplayForOrderItem, previewSummaryEntries, recordFromUnknown, type DisplayEntry } from '../features/orders/orderDisplayUtils';
+import { measurementDisplayEntries } from '../features/measurements/measurementDisplay';
 import { useShop } from '../features/shop/shopContext';
 import { useOrderSmsLogs, useSendOrderSms } from '../features/sms/smsHooks';
 import { smsTemplateLabels, type SmsLog } from '../features/sms/smsService';
@@ -177,7 +178,7 @@ export function OrderDetailPage() {
             const designName = designSummary.name;
             const previewImageUrl = designSummary.designImageUrl;
             const fabricReferenceUrl = designSummary.fabricImageUrl;
-            const measurementDetails = displayEntries(measurementSnapshot);
+            const measurementDetails = measurementDisplayEntries(measurementSnapshot);
             const fitDetails = previewSummaryEntries(previewSummary);
 
             return (

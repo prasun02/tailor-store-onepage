@@ -230,7 +230,7 @@ describe('DesignSelectionStep', () => {
     expect(screen.queryByLabelText(/fabric/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Fabric \/ Cloth Reference/i)).not.toBeInTheDocument();
   });
-  it('keeps garment and design selection free of payment and delivery fields', () => {
+  it('keeps garment setup free of payment and delivery fields', () => {
     render(
       <MemoryRouter>
         <GarmentDesignStep
@@ -246,7 +246,7 @@ describe('DesignSelectionStep', () => {
     );
 
     expect(screen.getByLabelText(/select garment item/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /choose design model/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /choose design model/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/quantity/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/unit price/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/delivery date/i)).not.toBeInTheDocument();

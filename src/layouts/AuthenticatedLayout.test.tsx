@@ -1,4 +1,4 @@
-﻿import { render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShopRole } from '../types/database';
@@ -70,6 +70,10 @@ describe('AuthenticatedLayout branding', () => {
     expect(screen.getAllByText('+880 1714-793555').length).toBeGreaterThan(0);
     expect(screen.getAllByText('owner@faabrico.test').length).toBeGreaterThan(0);
     expect(screen.queryByText(/Tailor Store Manager|Denim-Cut|Tailor Store App|Smart Tailor Manager/)).not.toBeInTheDocument();
+    const shell = screen.getByText('Workspace content').closest('main')?.closest('[data-software-shell]');
+    const main = screen.getByText('Workspace content').closest('main');
+    expect(shell).toBeInTheDocument();
+    expect(main).toHaveClass('min-w-0', 'overflow-x-hidden');
   });
 
   it('filters staff navigation to New Order and Search / Delivery only', () => {

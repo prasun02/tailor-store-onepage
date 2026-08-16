@@ -2,13 +2,13 @@ import { appBrand } from '../../app/brand';
 import type { OrderDetail } from '../orders/orderService';
 import {
   designDisplayForOrderItem,
-  displayEntries,
   displayValue,
   labelFromKey,
   recordFromUnknown,
 } from '../orders/orderDisplayUtils';
 import { designSummaryFromSnapshot } from '../design-selection/designSelectionUtils';
 import { designModelNameFromSnapshot } from '../design-selection/designSelectionUtils';
+import { measurementDisplayEntries } from '../measurements/measurementDisplay';
 
 export type ShopBrand = {
   name: string;
@@ -96,7 +96,7 @@ export function printValue(value: unknown): string {
 }
 
 export function snapshotEntries(values: Record<string, unknown>): PrintEntry[] {
-  return displayEntries(values);
+  return measurementDisplayEntries(values);
 }
 
 export function designForPrint(item: OrderItem): PrintItemDesign {

@@ -49,10 +49,7 @@ function itemFor(garmentTypeId: string, patch: Partial<OrderItemFormValues> = {}
 }
 
 describe('new order garment design model flow', () => {
-  it('opens the design-model step from garment selection', async () => {
-    const user = userEvent.setup();
-    const onChooseDesignModel = vi.fn();
-
+  it('keeps garment selection in the combined garment and design-model section', () => {
     render(
       <MemoryRouter>
         <GarmentDesignStep
@@ -63,15 +60,14 @@ describe('new order garment design model flow', () => {
           onAddItem={vi.fn()}
           onRemoveItem={vi.fn()}
           onUpdateItem={vi.fn()}
-          onChooseDesignModel={onChooseDesignModel}
         />
       </MemoryRouter>,
     );
 
-    await user.click(screen.getByRole('button', { name: /choose design model/i }));
-    expect(onChooseDesignModel).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText(/select garment item/i)).toHaveValue('garment-shirt');
+    expect(screen.getByRole('button', { name: /add garment/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /choose design model/i })).not.toBeInTheDocument();
   });
-
   it('shows only shirt model cards for a shirt item', () => {
     render(
       <GarmentDesignModelStep

@@ -1,4 +1,4 @@
-﻿/// <reference types="node" />
+/// <reference types="node" />
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,6 +8,7 @@ describe('tailor order flow migration safeguards', () => {
   const migrationSql = readFileSync(join(process.cwd(), 'supabase/migrations/0005_tailor_order_flow_improvements.sql'), 'utf8');
   const designMigrationSql = readFileSync(join(process.cwd(), 'supabase/migrations/0006_design_preview_flow.sql'), 'utf8');
   const dashboardRepairMigrationSql = readFileSync(join(process.cwd(), 'supabase/migrations/0009_tailor_dashboard_metrics_rpc.sql'), 'utf8');
+  const measurementSnapshotMigrationSql = readFileSync(join(process.cwd(), 'supabase/migrations/0013_measurement_snapshot_units.sql'), 'utf8');
 
   it('confirms delivery through a security definer function with due-balance checks', () => {
     expect(migrationSql).toContain('create or replace function public.confirm_order_delivery');
@@ -28,6 +29,18 @@ describe('tailor order flow migration safeguards', () => {
     expect(dashboardRepairMigrationSql).toContain('grant execute on function public.get_tailor_dashboard_metrics(uuid) to authenticated');
   });
 
+  it('captures immutable measurement values, labels, and units before an item is inserted', () => {
+    expect(measurementSnapshotMigrationSql).toContain('create or replace function public.set_order_item_measurement_snapshot');
+    expect(measurementSnapshotMigrationSql).toContain('set search_path = public, pg_temp');
+    expect(measurementSnapshotMigrationSql).toContain("'fieldKey', measurement_value.key");
+    expect(measurementSnapshotMigrationSql).toContain("'label', coalesce");
+    expect(measurementSnapshotMigrationSql).toContain("'value', measurement_value.value");
+    expect(measurementSnapshotMigrationSql).toContain("then 'centimeters'");
+    expect(measurementSnapshotMigrationSql).toContain("else 'inches'");
+    expect(measurementSnapshotMigrationSql).toContain('before insert on public.order_items');
+    expect(measurementSnapshotMigrationSql).toContain('Measurement set does not belong to this order customer and garment.');
+    expect(measurementSnapshotMigrationSql).toContain('revoke all on function public.set_order_item_measurement_snapshot() from authenticated');
+  });
   it('adds design preview tables with RLS and secure order snapshot validation', () => {
     expect(designMigrationSql).toContain('create table public.garment_designs');
     expect(designMigrationSql).toContain('shop_id uuid not null');

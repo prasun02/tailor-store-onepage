@@ -2,7 +2,9 @@ import type { Json } from '../../types/database';
 import { stringFromRecord as displayStringFromRecord, valueFromRecord as displayValueFromRecord } from '../orders/orderDisplayUtils';
 import type { GarmentDesign } from '../designs/types';
 import type { MeasurementSet } from '../measurements/types';
+import { convertMeasurementValues, formatMeasurementValue } from '../measurements/measurementDisplay';
 import type { OrderItemFormValues } from '../orders/orderSchemas';
+import type { MeasurementUnit } from '../../types/database';
 import {
   designModelFromSnapshot,
   designSummaryFromSnapshot,
@@ -116,7 +118,12 @@ function keyMatchesCandidate(key: string, candidate: string): boolean {
   return normalized === normalizedCandidate || normalized.endsWith(`_${normalizedCandidate}`) || normalized.includes(normalizedCandidate);
 }
 
-function keyMeasurementsForPreview(garmentName: string, measurementValues: PreviewRecord, limit = 6): PreviewMeasurement[] {
+function keyMeasurementsForPreview(
+  garmentName: string,
+  measurementValues: PreviewRecord,
+  unit?: MeasurementUnit,
+  limit = 6,
+): PreviewMeasurement[] {
   const entries = visibleEntries(measurementValues);
   const usedKeys = new Set<string>();
   const selected: PreviewMeasurement[] = [];
@@ -127,7 +134,7 @@ function keyMeasurementsForPreview(garmentName: string, measurementValues: Previ
 
     const [key, value] = match;
     usedKeys.add(key);
-    selected.push({ key, label: labelFromKey(key), value: displayPreviewValue(value) });
+    selected.push({ key, label: labelFromKey(key), value: unit ? formatMeasurementValue(value, unit) : displayPreviewValue(value) });
 
     if (selected.length >= limit) return selected;
   }
@@ -135,7 +142,7 @@ function keyMeasurementsForPreview(garmentName: string, measurementValues: Previ
   for (const [key, value] of entries) {
     if (usedKeys.has(key)) continue;
 
-    selected.push({ key, label: labelFromKey(key), value: displayPreviewValue(value) });
+    selected.push({ key, label: labelFromKey(key), value: unit ? formatMeasurementValue(value, unit) : displayPreviewValue(value) });
     if (selected.length >= limit) return selected;
   }
 
@@ -276,6 +283,7 @@ export function buildPreviewMetadata({
   fabricReferenceUrl,
   previewVideoUrl,
   measurementValues,
+  measurementUnit,
   styleValues,
   previewSummary = {},
 }: {
@@ -286,6 +294,7 @@ export function buildPreviewMetadata({
   fabricReferenceUrl?: string | null;
   previewVideoUrl?: string | null;
   measurementValues: PreviewRecord;
+  measurementUnit?: MeasurementUnit;
   styleValues: PreviewRecord;
   previewSummary?: PreviewRecord;
 }): PreviewMetadata {
@@ -296,7 +305,7 @@ export function buildPreviewMetadata({
     ? storedMeasurements
     : storedSummaryMeasurements.length > 0
       ? storedSummaryMeasurements
-    : keyMeasurementsForPreview(garmentName, measurementValues);
+    : keyMeasurementsForPreview(garmentName, measurementValues, measurementUnit);
   const storedStyles = stringListFromUnknown(displayValueFromRecord(previewSummary, ['styleSummary', 'style_summary']));
   const storedSnakeStyles = storedStyles.length > 0 ? storedStyles : stringListFromUnknown(displayValueFromRecord(previewSummary, ['style_summary', 'styleSummary']));
   const styleSummary = storedStyles.length > 0
@@ -357,7 +366,8 @@ export function designSnapshot(design: GarmentDesign | null | undefined): Previe
 export function measurementValuesForItem(item: OrderItemFormValues, measurements: MeasurementSet[]): PreviewRecord {
   if (item.measurementMode === 'previous') {
     const measurement = measurements.find((entry) => entry.id === item.measurementSetId);
-    return recordFromUnknown(measurement?.values);
+    const values = recordFromUnknown(measurement?.values);
+    return measurement ? convertMeasurementValues(values, measurement.unit, item.measurementUnit) : values;
   }
 
   return item.measurementValues;
@@ -388,6 +398,7 @@ export function buildPreviewSummary({
     fabricReferenceUrl: item.fabricReferenceUrl || null,
     previewVideoUrl: design?.preview_video_url ?? item.previewVideoUrl,
     measurementValues,
+    measurementUnit: item.measurementUnit,
     styleValues: { ...combinedStyleValues, fit },
     previewSummary: { estimatedFit: fit },
   });

@@ -47,11 +47,11 @@ export function DynamicField({
   const normalizedOptions = normalizeDynamicOptions(options);
 
   return (
-    <label className="block space-y-2" htmlFor={id}>
+    <label className="block space-y-1.5" htmlFor={id}>
       <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-700">
         {labelText}
-        {required ? <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700">Required</span> : null}
-        {unitLabel ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{unitLabel}</span> : null}
+        {required ? <span className="border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[0.68rem] text-brand-800">Required</span> : null}
+        {unitLabel ? <span className="border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-[0.68rem] font-semibold text-slate-600">{unitLabel}</span> : null}
       </span>
       <DynamicControl
         id={id}
@@ -85,7 +85,7 @@ function DynamicControl({
 }: Omit<DynamicFieldProps, 'label' | 'labelBn' | 'required' | 'unitLabel' | 'helpText'>) {
   const normalizedOptions = normalizeDynamicOptions(options);
   const baseClass = cn(
-    'min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-950 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-100',
+    'min-h-10 w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:ring-1 focus:ring-brand-100',
     error ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : null,
   );
 
@@ -112,7 +112,7 @@ function DynamicControl({
         id={id}
         value={typeof value === 'string' ? value : ''}
         placeholder={placeholder ?? undefined}
-        className={cn(baseClass, 'min-h-28')}
+        className={cn(baseClass, 'min-h-20')}
         onChange={(event) => onChange(event.target.value)}
       />
     );
@@ -140,7 +140,7 @@ function DynamicControl({
     const selectedValues = Array.isArray(value) ? value : [];
 
     return (
-      <div className="grid gap-2 rounded-lg border border-slate-200 p-3">
+      <div className="grid gap-1.5 rounded-sm border border-slate-300 p-2.5">
         {normalizedOptions.length === 0 ? <p className="text-sm text-slate-500">No options configured.</p> : null}
         {normalizedOptions.map((option) => (
           <label key={option.value} className="flex min-h-9 items-center gap-2 text-sm text-slate-700">
@@ -164,7 +164,7 @@ function DynamicControl({
 
   if (type === 'checkbox') {
     return (
-      <label className="flex min-h-12 items-center gap-3 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700">
+      <label className="flex min-h-10 items-center gap-2 rounded-sm border border-slate-300 bg-white px-2.5 text-sm font-medium text-slate-700">
         <input
           id={id}
           type="checkbox"

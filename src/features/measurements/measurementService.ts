@@ -205,11 +205,15 @@ export async function getMeasurementDetail(shopId: string, customerId: string, m
   };
 }
 
-export async function getMeasurementValuesForCopy(shopId: string, customerId: string, measurementId: string): Promise<DynamicValueMap> {
+export async function getMeasurementValuesForCopy(
+  shopId: string,
+  customerId: string,
+  measurementId: string,
+): Promise<{ values: DynamicValueMap; unit: MeasurementUnit }> {
   const supabase = getSupabaseClient();
   const { data, error } = await supabase
     .from('measurement_sets')
-    .select('values')
+    .select('values, unit')
     .eq('shop_id', shopId)
     .eq('customer_id', customerId)
     .eq('id', measurementId)
@@ -219,7 +223,7 @@ export async function getMeasurementValuesForCopy(shopId: string, customerId: st
     throw new Error(error.message);
   }
 
-  return normalizeDynamicValueMap(data?.values);
+  return { values: normalizeDynamicValueMap(data?.values), unit: data?.unit ?? 'inch' };
 }
 
 export async function createMeasurementVersion(params: {

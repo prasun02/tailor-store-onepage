@@ -37,7 +37,7 @@ export function GarmentDesignModelSelector({
   return (
     <>
       <section aria-label={`${garmentName} garment design models`}>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {models.map((model) => {
             const selected = selectedModelKey === model.modelKey;
 
@@ -45,35 +45,35 @@ export function GarmentDesignModelSelector({
               <article
                 key={model.modelKey}
                 className={cn(
-                  'flex flex-col overflow-hidden rounded-lg border bg-white shadow-sm transition',
-                  selected ? 'border-brand-700 ring-2 ring-brand-100' : 'border-slate-200 hover:border-brand-500 hover:shadow-panel',
+                  'flex min-w-0 flex-col overflow-hidden rounded-sm border bg-white',
+                  selected ? 'border-brand-700 ring-1 ring-brand-700' : 'border-slate-300 hover:border-brand-500',
                 )}
               >
-                <GarmentDesignModelVisual model={model} className="h-56" />
-                <div className="flex flex-1 flex-col p-4">
+                <GarmentDesignModelVisual model={model} className="h-52" />
+                <div className="flex flex-1 flex-col p-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="text-base font-semibold text-slate-950">{model.modelName}</h3>
-                      <p className="mt-1 text-sm leading-6 text-slate-600">{model.description}</p>
+                      <p className="mt-1 text-sm leading-5 text-slate-600">{model.description}</p>
                     </div>
                     {selected ? <CheckCircle2 aria-label="Selected design model" className="h-5 w-5 shrink-0 text-brand-700" /> : null}
                   </div>
 
-                  <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3">
+                  <div className="mt-2 rounded-sm border border-slate-300 bg-slate-50 p-2">
                     <p className="text-xs font-semibold uppercase text-slate-500">Best use</p>
                     <p className="mt-1 text-sm font-semibold text-slate-800">{model.useCase}</p>
                   </div>
 
-                  <div className="mt-3 flex-1">
+                  <div className="mt-2 flex-1">
                     <p className="text-xs font-semibold uppercase text-slate-500">Default style</p>
-                    <p className="mt-1 text-sm leading-6 text-slate-700">{garmentDesignModelDefaultSummary(model)}</p>
+                    <p className="mt-1 text-xs leading-5 text-slate-700">{garmentDesignModelDefaultSummary(model)}</p>
                   </div>
 
-                  <div className="mt-4 grid grid-cols-2 gap-2">
+                  <div className="mt-3 grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setPreviewModel(model)}
-                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-brand-200 bg-white px-3 text-sm font-semibold text-brand-800 hover:bg-brand-50"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border border-slate-300 bg-white px-2 text-sm font-semibold text-brand-800 hover:bg-brand-50"
                     >
                       <Eye aria-hidden="true" className="h-4 w-4" />
                       Preview
@@ -81,7 +81,7 @@ export function GarmentDesignModelSelector({
                     <button
                       type="button"
                       onClick={() => onChoose(model)}
-                      className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-700 px-3 text-sm font-semibold text-white hover:bg-brand-800"
+                      className="inline-flex min-h-9 items-center justify-center rounded-sm bg-brand-700 px-2 text-sm font-semibold text-white hover:bg-brand-800"
                     >
                       {selected ? 'Selected Design' : 'Choose This Design'}
                     </button>
@@ -183,12 +183,13 @@ export function GarmentDesignModelVisual({
 
   if (imageUrl && !brokenImage) {
     return (
-      <div className={cn('flex items-center justify-center overflow-hidden border-b border-slate-200 bg-white', className)}>
+      <div className={cn('flex items-center justify-center overflow-hidden border-b border-slate-300 bg-white', className)}>
         <img
           src={imageUrl}
           alt={`${model.modelName} full garment design`}
-          className="h-full w-full object-contain"
+          className="h-full w-full object-contain p-1"
           loading="lazy"
+          data-testid="garment-model-image"
           onError={() => {
             setBrokenImage(true);
             if (import.meta.env.DEV) console.warn(`Missing garment design model image: ${imageUrl}`);
@@ -207,7 +208,7 @@ export function GarmentDesignModelVisual({
   });
 
   return (
-    <div className={cn('overflow-hidden bg-brand-50 p-3', className)} data-testid="garment-model-mockup-fallback">
+    <div className={cn('overflow-hidden border-b border-slate-300 bg-slate-50 p-2', className)} data-testid="garment-model-mockup-fallback">
       <GarmentMockup metadata={metadata} compact={!large} />
     </div>
   );

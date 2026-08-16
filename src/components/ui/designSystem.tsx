@@ -12,7 +12,7 @@ export function Button({ variant = 'primary', icon: Icon, className, children, .
   return (
     <button
       className={cn(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-brand-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm px-3 text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-brand-600 disabled:cursor-not-allowed disabled:opacity-60',
         variant === 'primary' ? 'bg-brand-600 text-white hover:bg-brand-700' : null,
         variant === 'secondary' ? 'border border-brand-200 bg-white text-slate-700 hover:bg-brand-50' : null,
         variant === 'quiet' ? 'text-slate-700 hover:bg-brand-50' : null,
@@ -28,19 +28,19 @@ export function Button({ variant = 'primary', icon: Icon, className, children, .
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn('rounded-lg border border-brand-200 bg-white p-4 shadow-panel', className)}>{children}</section>;
+  return <section className={cn('rounded-sm border border-slate-300 bg-white p-3', className)}>{children}</section>;
 }
 
 export function SectionHeader({ title, description, icon: Icon }: { title: string; description?: string; icon?: LucideIcon }) {
   return (
     <header className="flex items-start gap-3">
       {Icon ? (
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-brand-200 bg-brand-50 text-brand-700">
           <Icon aria-hidden="true" className="h-5 w-5" />
         </span>
       ) : null}
       <div>
-        <h2 className="text-lg font-semibold text-slate-950">{title}</h2>
+        <h2 className="text-base font-semibold text-slate-950">{title}</h2>
         {description ? <p className="mt-1 text-sm leading-6 text-slate-600">{description}</p> : null}
       </div>
     </header>
@@ -48,14 +48,14 @@ export function SectionHeader({ title, description, icon: Icon }: { title: strin
 }
 
 export function FormGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('grid gap-4 md:grid-cols-2', className)}>{children}</div>;
+  return <div className={cn('grid gap-3 md:grid-cols-2', className)}>{children}</div>;
 }
 
 export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'accent' | 'success' | 'warning' }) {
   return (
     <span
       className={cn(
-        'inline-flex min-h-7 items-center rounded-full px-3 text-xs font-semibold',
+        'inline-flex min-h-6 items-center rounded-sm border px-2 text-xs font-semibold',
         tone === 'neutral' ? 'bg-slate-100 text-slate-600' : null,
         tone === 'accent' ? 'bg-brand-50 text-brand-700' : null,
         tone === 'success' ? 'bg-emerald-50 text-emerald-700' : null,

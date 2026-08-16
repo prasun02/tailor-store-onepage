@@ -1,11 +1,14 @@
 import { ImageOff } from 'lucide-react';
 import { DesignOptionThumbnail } from '../design-selection/DesignOptionThumbnail';
 import { designSelectionEntriesFromSnapshot, designSummaryFromSnapshot, garmentDesignFamilyFromName } from '../design-selection/designSelectionUtils';
+import { measurementDisplayEntries } from '../measurements/measurementDisplay';
+import type { MeasurementUnit } from '../../types/database';
 
 type GarmentDesignPreviewProps = {
   garmentName: string;
   designSnapshot?: Record<string, unknown>;
   measurementValues: Record<string, unknown>;
+  measurementUnit?: MeasurementUnit;
   fabricReferenceUrl?: string | null;
   compact?: boolean;
 };
@@ -14,15 +17,14 @@ export function GarmentDesignPreview({
   garmentName,
   designSnapshot,
   measurementValues,
+  measurementUnit,
   fabricReferenceUrl,
   compact = false,
 }: GarmentDesignPreviewProps) {
   const designEntries = designSelectionEntriesFromSnapshot(designSnapshot);
   const summary = designSummaryFromSnapshot(designSnapshot);
   const focusEntries = prioritizedPreviewEntries(garmentName, designEntries);
-  const keyMeasurements = Object.entries(measurementValues)
-    .filter(([, value]) => value !== null && value !== undefined && value !== '' && typeof value !== 'object')
-    .slice(0, 8);
+  const keyMeasurements = measurementDisplayEntries(measurementValues, measurementUnit).slice(0, 8);
   const visualOptions = selectedVisualOptions(designSnapshot).slice(0, compact ? 4 : 6);
   const estimatedFit = fitFromEntries(designEntries) ?? 'Regular fit';
   const visualNotes = buildVisualNotes({ garmentName, focusEntries, hasFabric: Boolean(fabricReferenceUrl?.trim()), estimatedFit });
@@ -61,10 +63,10 @@ export function GarmentDesignPreview({
                   <dd className="truncate text-xs font-semibold text-slate-950">{entry.value}</dd>
                 </div>
               ))}
-              {keyMeasurements.slice(0, 4).map(([key, value]) => (
-                <div key={key} className="rounded bg-slate-50 px-2 py-1">
-                  <dt className="text-[0.64rem] font-semibold uppercase text-slate-500">{labelFromKey(key)}</dt>
-                  <dd className="truncate text-xs font-semibold text-slate-950">{displayValue(value)}</dd>
+              {keyMeasurements.slice(0, 4).map((measurement) => (
+                <div key={measurement.key} className="rounded bg-slate-50 px-2 py-1">
+                  <dt className="text-[0.64rem] font-semibold uppercase text-slate-500">{measurement.label}</dt>
+                  <dd className="truncate text-xs font-semibold text-slate-950">{measurement.value}</dd>
                 </div>
               ))}
             </dl>
@@ -135,10 +137,10 @@ export function GarmentDesignPreview({
             <h4 className="text-sm font-semibold text-slate-950">Key measurements</h4>
             {keyMeasurements.length > 0 ? (
               <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-                {keyMeasurements.map(([key, value]) => (
-                  <div key={key} className="rounded-md bg-slate-50 px-3 py-2">
-                    <dt className="text-xs font-semibold uppercase text-slate-500">{labelFromKey(key)}</dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-950">{displayValue(value)}</dd>
+                {keyMeasurements.map((measurement) => (
+                  <div key={measurement.key} className="rounded-md bg-slate-50 px-3 py-2">
+                    <dt className="text-xs font-semibold uppercase text-slate-500">{measurement.label}</dt>
+                    <dd className="mt-1 text-sm font-semibold text-slate-950">{measurement.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -230,23 +232,6 @@ function imageFromOptionRecord(record: Record<string, unknown>): string | null {
     || stringValue(record.image_url)
     || stringValue(record.preview_image_url)
     || null;
-}
-
-function displayValue(value: unknown): string {
-  if (Array.isArray(value)) return value.map(displayValue).filter(Boolean).join(', ');
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  if (value === null || value === undefined || value === '') return '';
-  if (typeof value === 'object') return '';
-  return String(value);
-}
-
-function labelFromKey(key: string): string {
-  return key
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function recordFromUnknown(value: unknown): Record<string, unknown> {

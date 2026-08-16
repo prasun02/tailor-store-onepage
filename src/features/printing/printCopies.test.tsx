@@ -64,7 +64,7 @@ const detail: OrderDetail = {
       unit_price: 1500,
       line_total: 1500,
       measurement_set_id: 'measurement-1',
-      measurement_snapshot: { chest: 44, length: 29, keyMeasurements: [{ label: 'Waist', value: 34 }] },
+      measurement_snapshot: { chest: { fieldKey: 'chest', label: 'Chest', value: 44, unit: 'inches' }, length: { fieldKey: 'length', label: 'Length', value: 29, unit: 'inches' }, waist: { fieldKey: 'waist', label: 'Waist', value: 34, unit: 'inches' } },
       style_snapshot: { sleeve_type: 'Full sleeve', collar: 'Classic', extras: [{ label: 'Pocket', value: 'Single' }] },
       special_instructions: 'Use white buttons',
       assigned_to: 'worker-123456',
@@ -157,7 +157,7 @@ describe('print copies', () => {
     expect(screen.getByText('Spread Collar')).toBeInTheDocument();
     expect(screen.getByText('Full Measurement Snapshot')).toBeInTheDocument();
     expect(screen.getByText('Chest')).toBeInTheDocument();
-    expect(screen.getByText('44')).toBeInTheDocument();
+    expect(screen.getByText('44 in')).toBeInTheDocument();
     expect(screen.getByText('Use white buttons')).toBeInTheDocument();
     expect(screen.queryByText('Total Amount')).not.toBeInTheDocument();
     expect(screen.queryByText('Advance Paid')).not.toBeInTheDocument();

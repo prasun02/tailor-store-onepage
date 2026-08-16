@@ -1,4 +1,4 @@
-﻿import { ExternalLink, ImageOff, Maximize2, PlayCircle, X } from 'lucide-react';
+import { ExternalLink, ImageOff, Maximize2, PlayCircle, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { cn } from '../../utils/cn';
 import { FitSummary } from './FitSummary';
@@ -6,6 +6,7 @@ import { GarmentMockup } from './GarmentMockup';
 import { MeasurementBadges } from './MeasurementBadges';
 import { StyleBadges } from './StyleBadges';
 import { buildPreviewMetadata, type PreviewRecord } from './previewUtils';
+import type { MeasurementUnit } from '../../types/database';
 
 type GarmentPreviewCardProps = {
   title: string;
@@ -18,6 +19,7 @@ type GarmentPreviewCardProps = {
   fabricSkippedText?: string;
   previewVideoUrl?: string | null;
   measurementValues: Record<string, unknown>;
+  measurementUnit?: MeasurementUnit;
   styleValues?: Record<string, unknown>;
   previewSummary?: Record<string, unknown>;
   compact?: boolean;
@@ -34,6 +36,7 @@ export function GarmentPreviewCard({
   fabricSkippedText = 'Skipped',
   previewVideoUrl,
   measurementValues,
+  measurementUnit,
   styleValues = {},
   previewSummary = {},
   compact = false,
@@ -47,6 +50,7 @@ export function GarmentPreviewCard({
     fabricReferenceUrl,
     previewVideoUrl,
     measurementValues,
+    measurementUnit,
     styleValues,
     previewSummary: previewSummary as PreviewRecord,
   });

@@ -68,9 +68,9 @@ async function openDesignSheet(garmentTypeId = 'garment-shirt') {
   const user = userEvent.setup();
   renderDesignStep({ item: itemFor(garmentTypeId) });
 
-  await user.click(screen.getByRole('button', { name: /choose design sheet/i }));
+  await user.click(screen.getByRole('button', { name: /customize design details/i }));
 
-  return { user, dialog: screen.getByRole('dialog', { name: /design selection/i }) };
+  return { user, dialog: screen.getByRole('dialog', { name: /customize design details/i }) };
 }
 
 describe('DesignSelectionStep', () => {
@@ -78,7 +78,7 @@ describe('DesignSelectionStep', () => {
     const { dialog } = await openDesignSheet('garment-suit');
     const sheet = within(dialog);
 
-    expect(screen.getByRole('dialog', { name: /suit design selection/i })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /customize design details/i })).toBeInTheDocument();
     expect(sheet.getAllByText('Lapel Design').length).toBeGreaterThan(0);
     expect(sheet.getAllByText('Satin Lapel').length).toBeGreaterThan(0);
     expect(sheet.getAllByText('Jacket Pocket').length).toBeGreaterThan(0);
@@ -91,9 +91,9 @@ describe('DesignSelectionStep', () => {
   });
 
   it.each([
-    ['garment-shirt', /shirt design selection/i, ['Collar Type', 'Cuff Type', 'Placket Style', 'Contrast Options', 'Additional Details'], ['Waistband Style', 'Lapel Design']],
-    ['garment-pant', /pant design selection/i, ['Front Style', 'Waistband Style', 'Fly Type'], ['Collar Type', 'Lapel Design']],
-    ['garment-panjabi', /panjabi design selection/i, ['Collar Type', 'Placket Style', 'Embroidery / Detailing'], ['Trouser Front', 'Jacket Pocket']],
+    ['garment-shirt', /customize design details/i, ['Collar Type', 'Cuff Type', 'Placket Style', 'Contrast Options', 'Additional Details'], ['Waistband Style', 'Lapel Design']],
+    ['garment-pant', /customize design details/i, ['Front Style', 'Waistband Style', 'Fly Type'], ['Collar Type', 'Lapel Design']],
+    ['garment-panjabi', /customize design details/i, ['Collar Type', 'Placket Style', 'Embroidery / Detailing'], ['Trouser Front', 'Jacket Pocket']],
   ])('shows only the selected garment family categories for %s', async (garmentTypeId, dialogName, expectedCategories, excludedCategories) => {
     const { dialog } = await openDesignSheet(garmentTypeId);
     const sheet = within(dialog);
@@ -144,7 +144,7 @@ describe('DesignSelectionStep', () => {
     const onContinueToMeasurement = vi.fn();
     renderDesignStep({ onContinueToMeasurement });
 
-    await user.click(screen.getByRole('button', { name: /choose design sheet/i }));
+    await user.click(screen.getByRole('button', { name: /customize design details/i }));
     await user.click(screen.getByRole('button', { name: /continue to measurement/i }));
 
     expect(screen.getByText(/Please select required design options before measurement: Collar Type, Cuff Type, Sleeve Type, Fit Type\./i)).toBeInTheDocument();
@@ -157,8 +157,8 @@ describe('DesignSelectionStep', () => {
     const onContinueToMeasurement = vi.fn();
     renderDesignStep({ onUpdateItem, onContinueToMeasurement });
 
-    await user.click(screen.getByRole('button', { name: /choose design sheet/i }));
-    const dialog = screen.getByRole('dialog', { name: /shirt design selection/i });
+    await user.click(screen.getByRole('button', { name: /customize design details/i }));
+    const dialog = screen.getByRole('dialog', { name: /customize design details/i });
     const sheet = within(dialog);
 
     await user.click(sheet.getByRole('button', { name: /^select spread$/i }));
@@ -196,8 +196,8 @@ describe('DesignSelectionStep', () => {
     const onUpdateItem = vi.fn<(itemId: string, patch: Partial<OrderItemFormValues>) => void>();
     renderDesignStep({ onUpdateItem });
 
-    await user.click(screen.getByRole('button', { name: /choose design sheet/i }));
-    const dialog = screen.getByRole('dialog', { name: /shirt design selection/i });
+    await user.click(screen.getByRole('button', { name: /customize design details/i }));
+    const dialog = screen.getByRole('dialog', { name: /customize design details/i });
     const sheet = within(dialog);
     await user.click(sheet.getByRole('button', { name: /^select spread$/i }));
     await user.click(sheet.getByRole('button', { name: /^save selection$/i }));
@@ -217,7 +217,7 @@ describe('DesignSelectionStep', () => {
   it('removes uploaded library design samples from the order-entry flow', () => {
     renderDesignStep();
 
-    expect(screen.getByRole('button', { name: /choose design/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /customize design details/i })).toBeInTheDocument();
     expect(screen.queryByText(/search uploaded library designs/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/optional uploaded design sample/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/full sleeve formal shirt/i)).not.toBeInTheDocument();
@@ -246,8 +246,7 @@ describe('DesignSelectionStep', () => {
     );
 
     expect(screen.getByLabelText(/select garment item/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /choose design sheet/i })).toBeInTheDocument();
-    expect(screen.getByText(/no visual design details selected yet/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /choose design model/i })).toBeInTheDocument();
     expect(screen.queryByLabelText(/quantity/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/unit price/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/delivery date/i)).not.toBeInTheDocument();

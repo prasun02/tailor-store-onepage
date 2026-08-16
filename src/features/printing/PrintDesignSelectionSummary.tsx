@@ -1,4 +1,5 @@
 import { designSelectionEntriesFromSnapshot, designSummaryFromSnapshot } from '../design-selection/designSelectionUtils';
+import { designModelNameFromSnapshot } from '../design-selection/designSelectionUtils';
 
 type PrintDesignSelectionSummaryProps = {
   snapshot: unknown;
@@ -13,10 +14,14 @@ export function PrintDesignSelectionSummary({
 }: PrintDesignSelectionSummaryProps) {
   const entries = designSelectionEntriesFromSnapshot(snapshot);
   const summary = designSummaryFromSnapshot(snapshot);
+  const modelName = designModelNameFromSnapshot(snapshot);
 
   return (
     <section className="print-section">
       <h3 className="print-section-title">{title}</h3>
+      {modelName ? (
+        <p className="print-meta-box print-value">Garment Design Model: {modelName}</p>
+      ) : null}
       {entries.length === 0 ? (
         <p className="print-muted">No visual design details selected.</p>
       ) : compact ? (

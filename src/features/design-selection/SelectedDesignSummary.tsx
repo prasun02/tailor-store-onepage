@@ -1,7 +1,7 @@
 import { CheckCircle2, Sparkles } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { DesignOptionThumbnail } from './DesignOptionThumbnail';
-import { designSelectionEntriesFromSnapshot, designSummaryFromSnapshot } from './designSelectionUtils';
+import { designModelFromSnapshot, designSelectionEntriesFromSnapshot, designSummaryFromSnapshot } from './designSelectionUtils';
 
 type SelectedDesignSummaryProps = {
   designSnapshot?: Record<string, unknown>;
@@ -16,6 +16,7 @@ export function SelectedDesignSummary({
 }: SelectedDesignSummaryProps) {
   const entries = designSelectionEntriesFromSnapshot(designSnapshot);
   const summary = designSummaryFromSnapshot(designSnapshot);
+  const designModel = designModelFromSnapshot(designSnapshot);
   const heading = title ?? selectedDesignTitle(designSnapshot);
 
   if (entries.length === 0) {
@@ -38,6 +39,9 @@ export function SelectedDesignSummary({
             <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-brand-700" />
             <h3 className="text-sm font-semibold text-brand-950">{heading}</h3>
           </div>
+          {designModel ? (
+            <p className="mt-1 text-sm font-semibold text-brand-950">Garment Design Model: {designModel.modelName}</p>
+          ) : null}
           <p className="mt-1 text-sm leading-6 text-brand-900">{summary}</p>
         </div>
         <span className="inline-flex min-h-8 items-center rounded-full bg-white px-3 text-xs font-semibold text-brand-700">

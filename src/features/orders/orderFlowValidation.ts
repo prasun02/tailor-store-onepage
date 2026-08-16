@@ -1,5 +1,6 @@
 ﻿import type { MeasurementField, StyleField } from '../measurements/types';
 import { validateMeasurementValues, validateStyleValues } from '../measurements/dynamicValidation';
+import { relevantMeasurementFields } from '../measurements/designAwareFields';
 import type { OrderItemFormValues } from './orderSchemas';
 
 type GarmentItemValidationInput = {
@@ -93,7 +94,10 @@ export function validateMeasurementDetails({
 
   items.forEach((item, index) => {
     const prefix = `items.${index}`;
-    const itemMeasurementFields = measurementFields.filter((field) => field.garment_type_id === item.garmentTypeId);
+    const itemMeasurementFields = relevantMeasurementFields(
+      measurementFields.filter((field) => field.garment_type_id === item.garmentTypeId),
+      item.designSnapshot,
+    );
 
     if (configurationLoading) {
       errors[`${prefix}.configuration`] = 'Measurement setup is still loading.';

@@ -3,6 +3,7 @@ import { DesignOptionPreviewModal } from './DesignOptionPreviewModal';
 import { DesignSelectionSheet } from './DesignSelectionSheet';
 import {
   buildDesignDetailsSnapshot,
+  designModelFromSnapshot,
   getBuiltInDesignCategories,
   requiredDesignCategoryCount,
   selectedRequiredDesignCategoryCount,
@@ -38,6 +39,7 @@ export function DesignSelectionModal({
   onContinueToMeasurement,
 }: DesignSelectionModalProps) {
   const categories = useMemo(() => getBuiltInDesignCategories(garmentName), [garmentName]);
+  const designModel = useMemo(() => designModelFromSnapshot(initialSnapshot), [initialSnapshot]);
   const [selections, setSelections] = useState<DesignSelectionState>(() => selectionsFromDesignSnapshot(initialSnapshot));
   const [search, setSearch] = useState('');
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
@@ -57,7 +59,7 @@ export function DesignSelectionModal({
   const missingRequiredCount = missingRequiredCategories.length;
 
   function snapshotFromSelections() {
-    return buildDesignDetailsSnapshot({ garmentName, categories, selections });
+    return buildDesignDetailsSnapshot({ garmentName, categories, selections, designModel });
   }
 
   function saveSelection() {
@@ -138,6 +140,8 @@ export function DesignSelectionModal({
       <DesignSelectionSheet
         garmentName={garmentName}
         itemNumber={itemNumber}
+        presetName={designModel?.modelName ?? null}
+        presetDescription={designModel?.description ?? null}
         categories={categories}
         visibleCategories={visibleCategories}
         selections={selections}

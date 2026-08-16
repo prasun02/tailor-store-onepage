@@ -34,6 +34,17 @@ export type GarmentDesignCategory = {
 
 export type DesignSelectionState = Record<string, string[]>;
 
+export type SelectedGarmentDesignModelSnapshot = {
+  modelKey: string;
+  garmentType: BuiltInGarmentDesignFamily;
+  modelName: string;
+  description: string;
+  useCase: string;
+  thumbnailImage: string;
+  previewImage: string;
+  measurementProfile: string;
+};
+
 export type SelectedDesignOptionSnapshot = {
   optionKey: string;
   optionName: string;
@@ -56,6 +67,11 @@ export type SelectedDesignDetailsSnapshot = {
   source: 'built_in_catalog';
   garmentType: string;
   garmentFamily: BuiltInGarmentDesignFamily;
+  designModel?: SelectedGarmentDesignModelSnapshot | null;
+  modelKey?: string | null;
+  modelName?: string | null;
+  measurementProfile?: string | null;
+  preview_image_url?: string | null;
   design_name: string;
   design_code: string;
   name: string;

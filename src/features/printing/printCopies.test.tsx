@@ -74,6 +74,9 @@ const detail: OrderDetail = {
       design_id: 'design-1',
       design_snapshot: {
         design_name: 'Saved Classic Shirt',
+        modelKey: 'shirt_classic_formal',
+        modelName: 'Classic Formal Shirt',
+        designModel: { modelKey: 'shirt_classic_formal', modelName: 'Classic Formal Shirt' },
         design_code: 'SHIRT_CLASSIC',
         style_category: 'Classic',
         preview_image_url: 'https://example.com/shirt.jpg',
@@ -134,7 +137,8 @@ describe('print copies', () => {
     expect(screen.getByText('Advance Paid')).toBeInTheDocument();
     expect(screen.getByText('Due Amount')).toBeInTheDocument();
     expect(screen.queryByText('Chest')).not.toBeInTheDocument();
-    expect(screen.getByText('Spread Collar')).toBeInTheDocument();
+    expect(screen.getByText(/Classic Formal Shirt: Spread Collar/)).toBeInTheDocument();
+    expect(screen.queryByText('Chest')).not.toBeInTheDocument();
     expect(screen.queryByText('Full sleeve')).not.toBeInTheDocument();
     expect(screen.queryByText('Use white buttons')).not.toBeInTheDocument();
     expect(document.body.textContent ?? '').not.toMatch(/\[object Object\]|preview_image_url|fabric_reference_url/);
@@ -148,6 +152,7 @@ describe('print copies', () => {
     expect(screen.getByText('+880 1714-793555')).toBeInTheDocument();
     expect(screen.getByText('5th Floor, Lake Manor, House 9 Rd 35, Gulshan 2, Dhaka')).toBeInTheDocument();
     expect(screen.getByText('Full Design Selection')).toBeInTheDocument();
+    expect(screen.getByText('Garment Design Model: Classic Formal Shirt')).toBeInTheDocument();
     expect(screen.getByText('Collar Type')).toBeInTheDocument();
     expect(screen.getByText('Spread Collar')).toBeInTheDocument();
     expect(screen.getByText('Full Measurement Snapshot')).toBeInTheDocument();
@@ -182,6 +187,7 @@ describe('print copies', () => {
     expect(screen.getAllByText('TXN-1').length).toBeGreaterThan(0);
     expect(screen.getByText('owner@example.com')).toBeInTheDocument();
     expect(screen.getByText('Full Design Selection')).toBeInTheDocument();
+    expect(screen.getByText('Garment Design Model: Classic Formal Shirt')).toBeInTheDocument();
     expect(screen.getByText('Collar Type')).toBeInTheDocument();
     expect(screen.getByText('Spread Collar')).toBeInTheDocument();
     expect(screen.getByText('Full Measurements')).toBeInTheDocument();

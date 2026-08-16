@@ -8,6 +8,7 @@ import {
   recordFromUnknown,
 } from '../orders/orderDisplayUtils';
 import { designSummaryFromSnapshot } from '../design-selection/designSelectionUtils';
+import { designModelNameFromSnapshot } from '../design-selection/designSelectionUtils';
 
 export type ShopBrand = {
   name: string;
@@ -24,6 +25,7 @@ export type PrintEntry = {
 
 export type PrintItemDesign = {
   name: string;
+  modelName: string | null;
   code: string | null;
   category: string | null;
   designImageUrl: string | null;
@@ -100,7 +102,11 @@ export function snapshotEntries(values: Record<string, unknown>): PrintEntry[] {
 export function designForPrint(item: OrderItem): PrintItemDesign {
   const design = designDisplayForOrderItem(item);
 
-  return { ...design, summary: designSummaryFromSnapshot(item.design_snapshot) };
+  return {
+    ...design,
+    modelName: designModelNameFromSnapshot(item.design_snapshot),
+    summary: designSummaryFromSnapshot(item.design_snapshot),
+  };
 }
 
 export function shortUserId(value: string | null | undefined): string {

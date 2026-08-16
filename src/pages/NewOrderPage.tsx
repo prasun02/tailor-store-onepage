@@ -21,12 +21,20 @@ import { Loading } from '../components/ui/Loading';
 import { TextAreaField, TextField } from '../components/ui/FormField';
 import { useCreateCustomer, useDuplicateCustomerPhone, useUpdateCustomer } from '../features/customers/customerHooks';
 import type { Customer, CustomerListItem } from '../features/customers/customerService';
+import { GarmentDesignModelSelector, GarmentDesignModelVisual } from '../features/design-models/GarmentDesignModelSelector';
+import {
+  getGarmentDesignModels,
+  type GarmentDesignModel,
+} from '../features/design-models/garmentDesignModels';
 import { DesignSelectionModal } from '../features/design-selection/DesignSelectionModal';
 import { SelectedDesignSummary as SelectedDesignDetailsSummary } from '../features/design-selection/SelectedDesignSummary';
 import {
+  buildGarmentDesignModelSnapshot,
+  designModelFromSnapshot,
   designSelectionEntriesFromSnapshot,
   designSummaryFromSnapshot,
   garmentDesignFamilyFromName,
+  hasDesignModelSelection,
   hasDesignSelections,
   styleValuesFromDesignSnapshot,
 } from '../features/design-selection/designSelectionUtils';
@@ -37,6 +45,7 @@ import { jsonObject, optionObjects } from '../features/measurements/components/d
 import { useMeasurementFields, useStyleFields } from '../features/measurements/configurationHooks';
 import { validateFabricReferenceDetails, validateMeasurementDetails } from '../features/orders/orderFlowValidation';
 import { createMeasurementVersion } from '../features/measurements/measurementService';
+import { measurementSectionsForGarment, relevantMeasurementFields } from '../features/measurements/designAwareFields';
 import type { GarmentType, MeasurementField, MeasurementSet } from '../features/measurements/types';
 import { dueAfterAdvance, lineTotal, subtotal, totalAfterDiscount } from '../features/orders/orderCalculations';
 import { useCreateOrder, useCustomerMeasurementsForOrder, useOrderCustomerSearch, useOrderWizardContext } from '../features/orders/orderHooks';
@@ -65,7 +74,9 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue';
 
 const steps = [
   'Customer Info',
-  'Garment + Design',
+  'Garment Item',
+  'Choose Garment Design Model',
+  'Customize Design Details',
   'Measurement + Fabric',
   'Payment + Delivery',
   'Final Preview + Confirm',
@@ -98,8 +109,10 @@ function newOrderItem(unit: MeasurementUnit): OrderItemFormValues {
 }
 
 function actionLabelForStep(stepIndex: number): string {
-  if (stepIndex === 1) return 'Continue to Measurement';
-  if (stepIndex === 3) return 'Review Preview';
+  if (stepIndex === 1) return 'Choose Design Model';
+  if (stepIndex === 2) return 'Customize Design Details';
+  if (stepIndex === 3) return 'Continue to Measurement';
+  if (stepIndex === 5) return 'Review Preview';
   return 'Continue';
 }
 
@@ -179,6 +192,26 @@ export function NewOrderPage() {
     }));
   }
 
+  function chooseGarmentDesignModel(item: OrderItemFormValues, garmentName: string, designModel: GarmentDesignModel) {
+    const designSnapshot = buildGarmentDesignModelSnapshot({ garmentName, designModel });
+    const allItemsHaveModels = values.items.every((entry) => (
+      entry.id === item.id || hasDesignModelSelection(entry.designSnapshot)
+    ));
+
+    updateItem(item.id, {
+      designId: '',
+      designSnapshot,
+      previewSummary: {},
+      designReferenceUrl: '',
+      previewVideoUrl: '',
+      styleValues: styleValuesFromDesignSnapshot(designSnapshot),
+      measurementValues: {},
+    });
+    if (allItemsHaveModels) {
+      setStep(3);
+    }
+  }
+
   function setFabricUploadState(itemId: string, isUploading: boolean) {
     setUploadingFabricItemIds((current) => {
       const next = new Set(current);
@@ -216,11 +249,22 @@ export function NewOrderPage() {
     if (targetStep === 1) {
       values.items.forEach((item, index) => {
         if (!item.garmentTypeId) nextErrors[`items.${index}.garmentTypeId`] = 'Select a garment item.';
-        if (!hasDesignSelections(item.designSnapshot)) nextErrors[`items.${index}.designSnapshot`] = 'Choose design details before measurement.';
       });
     }
 
     if (targetStep === 2) {
+      values.items.forEach((item, index) => {
+        if (!hasDesignModelSelection(item.designSnapshot)) nextErrors[`items.${index}.designModel`] = 'Choose a garment design model.';
+      });
+    }
+
+    if (targetStep === 3) {
+      values.items.forEach((item, index) => {
+        if (!hasDesignSelections(item.designSnapshot)) nextErrors[`items.${index}.designSnapshot`] = 'Customize design details before measurement.';
+      });
+    }
+
+    if (targetStep === 4) {
       Object.assign(nextErrors, validateMeasurementDetails({
         items: values.items,
         measurementFields: allMeasurementFieldsQuery.data ?? [],
@@ -232,7 +276,7 @@ export function NewOrderPage() {
       }));
     }
 
-    if (targetStep === 3) {
+    if (targetStep === 5) {
       values.items.forEach((item, index) => {
         if (Number(item.quantity) <= 0) nextErrors[`items.${index}.quantity`] = 'Quantity must be greater than zero.';
         if (Number(item.unitPrice) < 0) nextErrors[`items.${index}.unitPrice`] = 'Unit price cannot be negative.';
@@ -314,7 +358,7 @@ export function NewOrderPage() {
     setFlowError('');
     setShouldPrintAfterCreate(printAfterCreate);
 
-    const validationErrorsByStep = [0, 1, 2, 3].map((index) => ({ index, errors: collectStepErrors(index) }));
+    const validationErrorsByStep = [0, 1, 2, 3, 4, 5].map((index) => ({ index, errors: collectStepErrors(index) }));
     const firstInvalidStep = validationErrorsByStep.find((entry) => Object.keys(entry.errors).length > 0);
     const mergedErrors = validationErrorsByStep.reduce<Record<string, string>>((acc, entry) => ({ ...acc, ...entry.errors }), {});
 
@@ -336,7 +380,7 @@ export function NewOrderPage() {
           nextErrors[issue.path.join('.')] = issue.message;
         }
         setErrors(nextErrors);
-        setStep(parsed.error.issues.some((issue) => issue.path[0] === 'items') ? 2 : 3);
+        setStep(parsed.error.issues.some((issue) => issue.path[0] === 'items') ? 4 : 5);
         return;
       }
 
@@ -457,11 +501,30 @@ export function NewOrderPage() {
             onRemoveItem={(itemId) => setValues((current) => ({ ...current, items: current.items.filter((item) => item.id !== itemId) }))}
             onUpdateItem={updateItem}
             errors={errors}
-            onContinueToMeasurement={() => setStep(2)}
+            onChooseDesignModel={() => setStep(2)}
           />
         ) : null}
 
         {step === 2 ? (
+          <GarmentDesignModelStep
+            items={values.items}
+            garments={contextQuery.data.garments}
+            errors={errors}
+            onChooseModel={chooseGarmentDesignModel}
+          />
+        ) : null}
+
+        {step === 3 ? (
+          <DesignSelectionStep
+            items={values.items}
+            garments={contextQuery.data.garments}
+            errors={errors}
+            onUpdateItem={updateItem}
+            onContinueToMeasurement={() => setStep(4)}
+          />
+        ) : null}
+
+        {step === 4 ? (
           <MeasurementFabricStep
             customerId={values.customerId}
             items={values.items}
@@ -474,7 +537,7 @@ export function NewOrderPage() {
           />
         ) : null}
 
-        {step === 3 ? (
+        {step === 5 ? (
           <PaymentDeliveryStep
             values={values}
             garments={contextQuery.data.garments}
@@ -486,7 +549,7 @@ export function NewOrderPage() {
           />
         ) : null}
 
-        {step === 4 ? (
+        {step === 6 ? (
           <FinalPreviewStep
             values={values}
             customerDraft={customerDraft}
@@ -659,7 +722,7 @@ export function GarmentDesignStep({
   onRemoveItem,
   onUpdateItem,
   errors,
-  onContinueToMeasurement,
+  onChooseDesignModel,
 }: {
   items: OrderItemFormValues[];
   garments: GarmentType[];
@@ -668,13 +731,8 @@ export function GarmentDesignStep({
   onRemoveItem: (itemId: string) => void;
   onUpdateItem: (itemId: string, patch: Partial<OrderItemFormValues>) => void;
   errors: Record<string, string>;
-  onContinueToMeasurement?: () => void;
+  onChooseDesignModel?: () => void;
 }) {
-  const [modalItemId, setModalItemId] = useState<string | null>(null);
-  const modalItem = items.find((item) => item.id === modalItemId) ?? null;
-  const modalItemIndex = modalItem ? items.findIndex((item) => item.id === modalItem.id) : -1;
-  const modalGarment = modalItem ? garments.find((entry) => entry.id === modalItem.garmentTypeId) : undefined;
-
   function resetForGarment(itemId: string, garmentTypeId: string) {
     onUpdateItem(itemId, {
       garmentTypeId,
@@ -692,23 +750,9 @@ export function GarmentDesignStep({
     });
   }
 
-  function saveBuiltInDesignDetails(item: OrderItemFormValues, snapshot: SelectedDesignDetailsSnapshot) {
-    onUpdateItem(item.id, {
-      designId: '',
-      designSnapshot: snapshot,
-      previewSummary: {},
-      designReferenceUrl: '',
-      previewVideoUrl: '',
-      styleValues: styleValuesFromDesignSnapshot(snapshot),
-    });
-  }
-
   return (
     <div className="space-y-4">
       {items.map((item, index) => {
-        const garment = garments.find((entry) => entry.id === item.garmentTypeId);
-        const itemError = errors[`items.${index}.designSnapshot`];
-
         return (
           <section key={item.id} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" data-testid="garment-design-item">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -729,11 +773,11 @@ export function GarmentDesignStep({
                 <button
                   type="button"
                   disabled={!item.garmentTypeId}
-                  onClick={() => setModalItemId(item.id)}
+                  onClick={onChooseDesignModel}
                   className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Sparkles aria-hidden="true" className="h-4 w-4" />
-                  Choose Design Sheet
+                  Choose Design Model
                 </button>
                 {items.length > 1 ? (
                   <button type="button" onClick={() => onRemoveItem(item.id)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 hover:bg-red-50">
@@ -743,12 +787,6 @@ export function GarmentDesignStep({
                 ) : null}
               </div>
             </div>
-
-            {itemError ? <p className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">{itemError}</p> : null}
-
-            <div className="mt-4">
-              <SelectedDesignDetailsSummary designSnapshot={recordFromUnknown(item.designSnapshot)} title={garment ? `${garment.name} Design Summary` : 'Selected Design Summary'} />
-            </div>
           </section>
         );
       })}
@@ -757,18 +795,57 @@ export function GarmentDesignStep({
         <Plus aria-hidden="true" className="h-4 w-4" />
         Add Garment
       </button>
+    </div>
+  );
+}
 
-      {modalItem && modalGarment ? (
-        <DesignSelectionModal
-          key={modalItem.id}
-          garmentName={modalGarment.name}
-          itemNumber={modalItemIndex + 1}
-          initialSnapshot={recordFromUnknown(modalItem.designSnapshot)}
-          onClose={() => setModalItemId(null)}
-          onSave={(snapshot) => saveBuiltInDesignDetails(modalItem, snapshot)}
-          onContinueToMeasurement={onContinueToMeasurement}
-        />
-      ) : null}
+export function GarmentDesignModelStep({
+  items,
+  garments,
+  errors,
+  onChooseModel,
+}: {
+  items: OrderItemFormValues[];
+  garments: GarmentType[];
+  errors: Record<string, string>;
+  onChooseModel: (item: OrderItemFormValues, garmentName: string, designModel: GarmentDesignModel) => void;
+}) {
+  return (
+    <div className="space-y-6">
+      {items.map((item, index) => {
+        const garment = garments.find((entry) => entry.id === item.garmentTypeId);
+        const selectedModel = designModelFromSnapshot(item.designSnapshot);
+        const models = getGarmentDesignModels(garmentDesignFamilyFromName(garment?.name ?? ''));
+        const itemError = errors[`items.${index}.designModel`];
+
+        return (
+          <section key={item.id} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" data-testid="garment-design-model-item">
+            <div className="mb-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Garment Item {index + 1}</p>
+              <h2 className="mt-1 text-xl font-semibold text-slate-950">Choose {garment?.name ?? 'Garment'} Design Model</h2>
+              <p className="mt-1 text-sm leading-6 text-slate-600">
+                Start with a complete garment design. Its style defaults will open in the next step for customization.
+              </p>
+              {selectedModel ? (
+                <p className="mt-2 inline-flex rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-800">
+                  Selected: {selectedModel.modelName}
+                </p>
+              ) : null}
+            </div>
+
+            {itemError ? <p className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">{itemError}</p> : null}
+
+            <GarmentDesignModelSelector
+              garmentName={garment?.name ?? 'Garment'}
+              models={models}
+              selectedModelKey={selectedModel?.modelKey}
+              onChoose={(model) => {
+                if (garment) onChooseModel(item, garment.name, model);
+              }}
+            />
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -817,7 +894,7 @@ export function DesignSelectionStep({
                 <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Item {index + 1}</p>
                 <h2 className="mt-1 text-lg font-semibold text-slate-950">{garment?.name ?? 'Select a garment first'}</h2>
                 <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
-                  {designEntries.length > 0 ? designSummary : 'Open the design sheet to choose category-wise tailoring details.'}
+                  {designEntries.length > 0 ? designSummary : 'Customize the design model defaults category by category.'}
                 </p>
               </div>
               <button
@@ -827,7 +904,7 @@ export function DesignSelectionStep({
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Sparkles aria-hidden="true" className="h-4 w-4" />
-                Choose Design Sheet
+                Customize Design Details
               </button>
             </div>
 
@@ -1587,7 +1664,10 @@ function NewMeasurementEditor({
   onUpdate: (patch: Partial<OrderItemFormValues>) => void;
 }) {
   const guidance = measurementGuidanceForDesignSelection(garmentName, designSnapshot, item.styleValues);
-  const orderedFields = orderMeasurementFieldsByDesign(fields, guidance.fieldHints);
+  const designModel = designModelFromSnapshot(designSnapshot);
+  const relevantFields = relevantMeasurementFields(fields, designSnapshot);
+  const orderedFields = orderMeasurementFieldsByDesign(relevantFields, guidance.fieldHints);
+  const measurementSections = measurementSectionsForGarment(garmentName, orderedFields);
 
   return (
     <div className="mt-4">
@@ -1603,30 +1683,48 @@ function NewMeasurementEditor({
         />
       </div>
 
+      <section className="mt-4 rounded-lg border border-brand-200 bg-brand-50 p-4" data-testid="adaptive-measurement-guidance">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Measurements based on final style</p>
+        <h3 className="mt-1 text-base font-semibold text-slate-950">{designModel?.modelName ?? guidance.title}</h3>
+        {designModel?.measurementProfile ? (
+          <p className="mt-1 text-sm font-medium text-slate-700">Profile: {designModel.measurementProfile.replace(/_/g, ' ')}</p>
+        ) : null}
+        <ul className="mt-2 grid gap-1 text-sm leading-6 text-slate-700">
+          {guidance.notes.map((note) => <li key={note}>? {note}</li>)}
+        </ul>
+      </section>
+
       {isLoading ? <p className="mt-3 text-sm text-slate-500">Loading measurement fields...</p> : null}
       {!isLoading && fields.length === 0 ? <p className="mt-3 text-sm text-slate-500">No measurement fields available for this garment.</p> : null}
       {error ? <p className="mt-3 text-sm font-medium text-red-600">{error}</p> : null}
       {orderedFields.length > 0 ? (
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {orderedFields.map((field) => (
-            <DynamicField
-              key={field.id}
-              id={`${item.id}-measurement-${field.field_key}`}
-              label={field.label}
-              labelBn={field.label_bn}
-              type={field.field_type}
-              value={item.measurementValues[field.field_key] as string | number | boolean | string[] | null | undefined}
-              required={field.is_required}
-              unitLabel={field.unit}
-              placeholder={field.placeholder ?? measurementPlaceholder(field.label)}
-              helpText={field.help_text}
-              minimum={field.minimum_value}
-              maximum={field.maximum_value}
-              step={field.step_value}
-              options={[]}
-              error={fieldErrors[field.field_key]}
-              onChange={(value) => onUpdate({ measurementValues: { ...item.measurementValues, [field.field_key]: value } })}
-            />
+        <div className="mt-4 space-y-4">
+          {measurementSections.map((section) => (
+            <section key={section.title} className="rounded-lg border border-slate-200 bg-white p-4">
+              <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-700">{section.title}</h3>
+              <div className="grid gap-4 md:grid-cols-2">
+                {section.fields.map((field) => (
+                  <DynamicField
+                    key={field.id}
+                    id={`${item.id}-measurement-${field.field_key}`}
+                    label={field.label}
+                    labelBn={field.label_bn}
+                    type={field.field_type}
+                    value={item.measurementValues[field.field_key] as string | number | boolean | string[] | null | undefined}
+                    required={field.is_required}
+                    unitLabel={field.unit}
+                    placeholder={field.placeholder ?? measurementPlaceholder(field.label)}
+                    helpText={field.help_text}
+                    minimum={field.minimum_value}
+                    maximum={field.maximum_value}
+                    step={field.step_value}
+                    options={[]}
+                    error={fieldErrors[field.field_key]}
+                    onChange={(value) => onUpdate({ measurementValues: { ...item.measurementValues, [field.field_key]: value } })}
+                  />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       ) : null}
@@ -1930,6 +2028,7 @@ export function FinalPreviewStep({
           const garment = garments.find((entry) => entry.id === item.garmentTypeId);
           const measurementValues = measurementValuesForItem(item, measurements);
           const designEntries = designSelectionEntriesFromSnapshot(item.designSnapshot);
+          const designModel = designModelFromSnapshot(item.designSnapshot);
           const fabricReferenceUrl = item.fabricReferenceUrl || null;
 
           return (
@@ -1944,6 +2043,7 @@ export function FinalPreviewStep({
 
               <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
                 <PreviewLine label="Garment item" value={garment?.name ?? 'Not selected'} />
+                <PreviewLine label="Design model" value={designModel?.modelName ?? 'Not selected'} />
                 <PreviewLine label="Quantity" value={String(item.quantity)} />
                 <PreviewLine label="Delivery date" value={formatDate(item.itemDeliveryDate || values.deliveryDate)} />
                 <PreviewLine label="Trial date" value={formatDate(values.trialDate)} />
@@ -1953,6 +2053,11 @@ export function FinalPreviewStep({
 
               <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <PreviewSection title="Design Selection Summary">
+                  {designModel ? (
+                    <p className="mb-3 rounded-md border border-brand-200 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-900">
+                      Garment Design Model: {designModel.modelName}
+                    </p>
+                  ) : null}
                   {designEntries.length === 0 ? (
                     <p className="text-sm text-slate-500">No design details selected.</p>
                   ) : (
@@ -1979,6 +2084,9 @@ export function FinalPreviewStep({
                 </PreviewSection>
 
                 <PreviewSection title="Estimated Visual Preview">
+                  {designModel ? (
+                    <GarmentDesignModelVisual model={designModel} className="mb-3 h-80 rounded-lg border border-slate-200" large />
+                  ) : null}
                   <GarmentDesignPreview
                     garmentName={garment?.name ?? 'Garment'}
                     designSnapshot={recordFromUnknown(item.designSnapshot)}

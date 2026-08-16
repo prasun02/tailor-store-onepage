@@ -86,7 +86,7 @@ const shirtSeeds: CategorySeed[] = [
     name: 'Collar Type',
     description: 'Choose the shirt collar shape and neck presentation.',
     required: true,
-    options: ['Spread', 'Semi Spread', 'Cutaway', 'Button Down', 'Mandarin', 'Club', 'Wing', 'English Spread', 'Tab'],
+    options: ['Spread', 'Semi Spread', 'Cutaway', 'Open Collar', 'Button Down', 'Mandarin', 'Club', 'Wing', 'English Spread', 'Tab'],
   },
   {
     name: 'Cuff Type',
@@ -197,7 +197,7 @@ const pantSeeds: CategorySeed[] = [
   {
     name: 'Bottom Opening / Cuff',
     description: 'Choose the trouser bottom finish.',
-    options: ['Plain Hem', 'Turn Up 3.5cm', 'Turn Up 5cm', 'French Cuff'],
+    options: ['Plain Hem', 'Narrow Opening', 'Turn Up 3.5cm', 'Turn Up 5cm', 'French Cuff'],
   },
   {
     name: 'Crease Style',
@@ -689,6 +689,7 @@ const svgIconKeyOverrides: Record<string, Record<string, string>> = {
   },
   'pant:bottom_opening_cuff': {
     plain_hem: 'pant_bottom_plain_hem',
+    narrow_opening: 'trouser_bottom_narrow_opening',
     turn_up_3_5cm: 'pant_bottom_turn_up_35',
     turn_up_5cm: 'pant_bottom_turn_up_50',
     french_cuff: 'pant_bottom_french_cuff',

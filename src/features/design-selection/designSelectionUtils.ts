@@ -1,10 +1,12 @@
 import { builtInDesignCatalog } from './designCatalog';
+import { garmentDesignModelByKey, type GarmentDesignModel } from '../design-models/garmentDesignModels';
 import type {
   BuiltInGarmentDesignFamily,
   DesignSelectionState,
   GarmentDesignCategory,
   SelectedDesignCategorySnapshot,
   SelectedDesignDetailsSnapshot,
+  SelectedGarmentDesignModelSnapshot,
 } from './designSelectionTypes';
 
 export type DesignSelectionEntry = {
@@ -68,10 +70,12 @@ export function buildDesignDetailsSnapshot({
   garmentName,
   categories,
   selections,
+  designModel = null,
 }: {
   garmentName: string;
   categories: GarmentDesignCategory[];
   selections: DesignSelectionState;
+  designModel?: GarmentDesignModel | null;
 }): SelectedDesignDetailsSnapshot {
   const garmentFamily = garmentDesignFamilyFromName(garmentName);
   const selectedCategories = categories
@@ -110,8 +114,9 @@ export function buildDesignDetailsSnapshot({
     })
     .filter((category): category is SelectedDesignCategorySnapshot => Boolean(category));
   const summary = designSummaryFromCategories(selectedCategories);
-  const designName = `${garmentName || 'Garment'} Design Details`;
-  const designCode = `BUILT_IN_${garmentFamily.toUpperCase()}_DESIGN`;
+  const modelSnapshot = designModel ? selectedModelSnapshot(designModel) : null;
+  const designName = modelSnapshot?.modelName ?? `${garmentName || 'Garment'} Design Details`;
+  const designCode = modelSnapshot?.modelKey ?? `BUILT_IN_${garmentFamily.toUpperCase()}_DESIGN`;
   const selectedOptionCount = selectedCategories.reduce((count, category) => count + category.selectedOptions.length, 0);
   const selectionTimestamp = new Date().toISOString();
 
@@ -119,6 +124,11 @@ export function buildDesignDetailsSnapshot({
     source: 'built_in_catalog',
     garmentType: garmentName || 'Garment',
     garmentFamily,
+    designModel: modelSnapshot,
+    modelKey: modelSnapshot?.modelKey ?? null,
+    modelName: modelSnapshot?.modelName ?? null,
+    measurementProfile: modelSnapshot?.measurementProfile ?? null,
+    preview_image_url: modelSnapshot?.previewImage ?? null,
     design_name: designName,
     design_code: designCode,
     name: designName,
@@ -134,6 +144,91 @@ export function buildDesignDetailsSnapshot({
     selectionTimestamp,
     selection_timestamp: selectionTimestamp,
   };
+}
+
+export function buildGarmentDesignModelSnapshot({
+  garmentName,
+  designModel,
+}: {
+  garmentName: string;
+  designModel: GarmentDesignModel;
+}): SelectedDesignDetailsSnapshot {
+  return buildDesignDetailsSnapshot({
+    garmentName,
+    categories: getBuiltInDesignCategories(garmentName),
+    selections: designModel.defaultSelections,
+    designModel,
+  });
+}
+
+export function designModelFromSnapshot(snapshot: unknown): GarmentDesignModel | null {
+  const record = recordFromUnknown(snapshot);
+  const nested = recordFromUnknown(record.designModel ?? record.design_model);
+  const catalogModelKey = stringValue(record.modelKey)
+    || stringValue(record.model_key)
+    || stringValue(nested.modelKey)
+    || stringValue(nested.model_key);
+  const catalogModel = garmentDesignModelByKey(catalogModelKey);
+  const modelKey = stringValue(record.modelKey)
+    || stringValue(record.model_key)
+    || stringValue(nested.modelKey)
+    || stringValue(nested.model_key)
+    || catalogModel?.modelKey
+    || '';
+  const nestedFamily = stringValue(nested.garmentType) || stringValue(nested.garment_type);
+  const fallbackFamily = garmentDesignFamilyFromName(stringValue(record.garmentType) || stringValue(record.garment_type));
+  const garmentType = isGarmentDesignModelFamily(nestedFamily)
+    ? nestedFamily
+    : catalogModel?.garmentType ?? (fallbackFamily === 'generic' ? null : fallbackFamily);
+  const modelName = stringValue(nested.modelName)
+    || stringValue(nested.model_name)
+    || stringValue(record.modelName)
+    || stringValue(record.model_name)
+    || catalogModel?.modelName
+    || '';
+
+  if (!modelKey || !modelName || !garmentType) return null;
+
+  const thumbnailImage = stringValue(nested.thumbnailImage)
+    || stringValue(nested.thumbnail_image)
+    || catalogModel?.thumbnailImage
+    || stringValue(record.preview_image_url);
+  const previewImage = stringValue(nested.previewImage)
+    || stringValue(nested.preview_image)
+    || stringValue(record.preview_image_url)
+    || catalogModel?.previewImage
+    || thumbnailImage;
+
+  return {
+    modelKey,
+    garmentType,
+    modelName,
+    description: stringValue(nested.description) || catalogModel?.description || '',
+    useCase: stringValue(nested.useCase) || stringValue(nested.use_case) || catalogModel?.useCase || '',
+    thumbnailImage,
+    previewImage,
+    defaultSelections: catalogModel?.defaultSelections ?? selectionsFromDesignSnapshot(record),
+    measurementProfile: stringValue(nested.measurementProfile)
+      || stringValue(nested.measurement_profile)
+      || stringValue(record.measurementProfile)
+      || catalogModel?.measurementProfile
+      || '',
+    isActive: catalogModel?.isActive ?? true,
+    sortOrder: catalogModel?.sortOrder ?? 0,
+  };
+}
+
+export function hasDesignModelSelection(snapshot: unknown): boolean {
+  return Boolean(designModelFromSnapshot(snapshot));
+}
+
+export function designModelNameFromSnapshot(snapshot: unknown): string | null {
+  return designModelFromSnapshot(snapshot)?.modelName ?? null;
+}
+
+export function designModelImageFromSnapshot(snapshot: unknown): string | null {
+  const model = designModelFromSnapshot(snapshot);
+  return model?.previewImage ?? model?.thumbnailImage ?? null;
 }
 
 export function designSummaryFromSnapshot(snapshot: unknown, limit = 10): string {
@@ -214,6 +309,23 @@ export function designOptionNamesForCategory(snapshot: unknown, categoryKeys: st
   return designSelectionEntriesFromSnapshot(snapshot)
     .filter((entry) => requested.has(normalizeKey(entry.key)))
     .map((entry) => entry.value);
+}
+
+function isGarmentDesignModelFamily(value: string): value is GarmentDesignModel['garmentType'] {
+  return value === 'shirt' || value === 'suit' || value === 'pant' || value === 'panjabi';
+}
+
+function selectedModelSnapshot(model: GarmentDesignModel): SelectedGarmentDesignModelSnapshot {
+  return {
+    modelKey: model.modelKey,
+    garmentType: model.garmentType,
+    modelName: model.modelName,
+    description: model.description,
+    useCase: model.useCase,
+    thumbnailImage: model.thumbnailImage,
+    previewImage: model.previewImage,
+    measurementProfile: model.measurementProfile,
+  };
 }
 
 function categoryRecordsFromSnapshot(record: Record<string, unknown>): Record<string, unknown>[] {

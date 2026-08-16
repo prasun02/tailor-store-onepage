@@ -4,6 +4,7 @@ import type { GarmentDesign } from '../designs/types';
 import type { MeasurementSet } from '../measurements/types';
 import type { OrderItemFormValues } from '../orders/orderSchemas';
 import {
+  designModelFromSnapshot,
   designSummaryFromSnapshot,
   styleValuesFromDesignSnapshot,
 } from '../design-selection/designSelectionUtils';
@@ -374,15 +375,16 @@ export function buildPreviewSummary({
   measurementValues: PreviewRecord;
 }): PreviewRecord {
   const metadata = recordFromUnknown(design?.style_metadata as Json | undefined);
+  const selectedModel = designModelFromSnapshot(item.designSnapshot);
   const designDetailValues = styleValuesFromDesignSnapshot(item.designSnapshot);
   const designDetailSummary = designSummaryFromSnapshot(item.designSnapshot);
   const combinedStyleValues = { ...metadata, ...designDetailValues, ...item.styleValues };
-  const fit = fitLabelForPreview(design, item.styleValues, measurementValues);
+  const fit = fitLabelForPreview(design, combinedStyleValues, measurementValues);
   const metadataPreview = buildPreviewMetadata({
     garmentName,
-    designName: design?.design_name,
+    designName: design?.design_name ?? selectedModel?.modelName,
     styleCategory: design?.style_category,
-    designImageUrl: design?.preview_image_url,
+    designImageUrl: design?.preview_image_url ?? selectedModel?.previewImage,
     fabricReferenceUrl: item.fabricReferenceUrl || null,
     previewVideoUrl: design?.preview_video_url ?? item.previewVideoUrl,
     measurementValues,
@@ -395,6 +397,9 @@ export function buildPreviewSummary({
     garment: metadataPreview.garmentType,
     selectedDesign: metadataPreview.selectedDesign,
     design: metadataPreview.selectedDesign,
+    designModel: selectedModel?.modelName ?? null,
+    design_model: selectedModel?.modelName ?? null,
+    measurementProfile: selectedModel?.measurementProfile ?? null,
     styleCategory: metadataPreview.styleCategory,
     style_category: metadataPreview.styleCategory,
     designImageUrl: metadataPreview.designImageUrl,

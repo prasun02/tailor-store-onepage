@@ -7,6 +7,8 @@ import type { DesignSelectionState, GarmentDesignCategory, GarmentDesignOption }
 type DesignSelectionSheetProps = {
   garmentName: string;
   itemNumber: number;
+  presetName?: string | null;
+  presetDescription?: string | null;
   categories: GarmentDesignCategory[];
   visibleCategories: GarmentDesignCategory[];
   selections: DesignSelectionState;
@@ -31,6 +33,8 @@ type DesignSelectionSheetProps = {
 export function DesignSelectionSheet({
   garmentName,
   itemNumber,
+  presetName,
+  presetDescription,
   categories,
   visibleCategories,
   selections,
@@ -60,8 +64,8 @@ export function DesignSelectionSheet({
               <Sparkles aria-hidden="true" className="h-4 w-4 text-brand-700" />
               Faabrico Design Sheet
             </p>
-            <h2 id="design-selection-title" className="mt-1 text-xl font-semibold text-slate-950 sm:text-2xl">{garmentName} Design Selection</h2>
-            <p className="mt-0.5 text-sm text-slate-600">Item {itemNumber} - all categories are visible together for staff and customer review.</p>
+            <h2 id="design-selection-title" className="mt-1 text-xl font-semibold text-slate-950 sm:text-2xl">Customize Design Details</h2>
+            <p className="mt-0.5 text-sm text-slate-600">Item {itemNumber} ? {garmentName} ? all categories are visible together for staff and customer review.</p>
           </div>
 
           <label className="relative block">
@@ -91,6 +95,16 @@ export function DesignSelectionSheet({
           <Metric label="Required" value={`${selectedRequiredCount} / ${requiredCount} selected`} tone={missingRequiredCount > 0 ? 'warning' : 'brand'} />
           <Metric label="Missing" value={`${missingRequiredCount} required`} tone={missingRequiredCount > 0 ? 'warning' : 'brand'} />
         </div>
+
+        {presetName ? (
+          <div className="mt-3 rounded-md border border-brand-200 bg-brand-50 px-3 py-2" role="status">
+            <p className="text-sm font-semibold text-brand-950">Design Preset: {presetName}</p>
+            {presetDescription ? <p className="mt-1 text-xs leading-5 text-brand-800">{presetDescription}</p> : null}
+            <p className="mt-1 text-sm font-medium text-brand-900">
+              Default style selections applied from {presetName}. You can change any option before measurement.
+            </p>
+          </div>
+        ) : null}
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto bg-white p-2 sm:p-3" data-testid="design-selection-sheet">

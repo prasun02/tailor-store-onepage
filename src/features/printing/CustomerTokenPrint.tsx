@@ -40,7 +40,10 @@ export function CustomerTokenPrint({ detail, shop }: CustomerTokenPrintProps) {
             {items.map((item) => {
               const design = designForPrint(item);
               const designLabel = design.code ? `${design.name} (${design.code})` : design.name;
-              const customerDesignSummary = design.summary === 'No design details selected' ? designLabel : design.summary;
+              const modelLabel = design.modelName ?? designLabel;
+              const customerDesignSummary = design.summary === 'No design details selected'
+                ? modelLabel
+                : `${modelLabel}: ${design.summary}`;
 
               return (
                 <tr key={item.id}>

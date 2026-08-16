@@ -37,12 +37,19 @@ export function SelectedDesignSummary({
         <div>
           <div className="flex items-center gap-2">
             <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-brand-700" />
-            <h3 className="text-sm font-semibold text-brand-950">{heading}</h3>
+            <h3 className="text-sm font-semibold text-brand-950">{designModel ? 'Selected Design Model' : heading}</h3>
           </div>
           {designModel ? (
-            <p className="mt-1 text-sm font-semibold text-brand-950">Garment Design Model: {designModel.modelName}</p>
-          ) : null}
-          <p className="mt-1 text-sm leading-6 text-brand-900">{summary}</p>
+            <>
+              <p className="mt-1 text-base font-semibold text-brand-950">{designModel.modelName}</p>
+              <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-brand-700">Default Style Applied</p>
+              <p className="mt-1 text-sm leading-6 text-brand-900">
+                Default style selections applied from {designModel.modelName}. You can customize any option before measurement.
+              </p>
+            </>
+          ) : (
+            <p className="mt-1 text-sm leading-6 text-brand-900">{summary}</p>
+          )}
         </div>
         <span className="inline-flex min-h-8 items-center rounded-full bg-white px-3 text-xs font-semibold text-brand-700">
           {entries.length} categor{entries.length === 1 ? 'y' : 'ies'} selected

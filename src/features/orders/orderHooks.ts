@@ -11,6 +11,7 @@ import {
   createOrderWithItems,
   getTailorDashboardMetrics,
   getOrderDetail,
+  listDashboardDetail,
   listDashboardWorklists,
   listCustomerMeasurementsForOrder,
   listDeliverySections,
@@ -22,6 +23,7 @@ import {
   updateOrderDetails,
   voidOrderPayment,
 } from './orderService';
+import type { DashboardDetailKey } from './orderService';
 
 export function useOrders(shopId: string | null, filters: OrderListFilters) {
   return useQuery({
@@ -60,6 +62,14 @@ export function useDashboardWorklists(shopId: string | null) {
     queryKey: orderKeys.dashboardWorklists(shopId ?? ''),
     queryFn: () => listDashboardWorklists(shopId ?? ''),
     enabled: Boolean(shopId),
+  });
+}
+
+export function useDashboardDetail(shopId: string | null, detail: DashboardDetailKey | null) {
+  return useQuery({
+    queryKey: orderKeys.dashboardDetail(shopId ?? '', detail ?? 'none'),
+    queryFn: () => listDashboardDetail(shopId ?? '', detail ?? 'new-orders'),
+    enabled: Boolean(shopId && detail),
   });
 }
 

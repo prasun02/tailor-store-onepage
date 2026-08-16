@@ -81,7 +81,7 @@ describe('new order garment design model flow', () => {
     expect(screen.getByRole('heading', { name: 'Classic Formal Shirt' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Short Sleeve Casual Shirt' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Business Two Button Suit' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /choose this design/i })).toHaveLength(6);
+    expect(screen.getAllByRole('button', { name: /^select$/i })).toHaveLength(6);
   });
 
   it('shows only suit model cards for a suit item', () => {
@@ -97,7 +97,7 @@ describe('new order garment design model flow', () => {
     expect(screen.getByRole('heading', { name: 'Business Two Button Suit' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Double Breasted Suit' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Classic Formal Shirt' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /choose this design/i })).toHaveLength(4);
+    expect(screen.getAllByRole('button', { name: /^select$/i })).toHaveLength(4);
   });
 
   it('applies model defaults and lets the user customize them afterward', async () => {
@@ -123,7 +123,10 @@ describe('new order garment design model flow', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Garment Design Model: Classic Formal Shirt')).toBeInTheDocument();
+    expect(screen.getByText('Selected Design Model')).toBeInTheDocument();
+    expect(screen.getByText('Default Style Applied')).toBeInTheDocument();
+    expect(screen.getByText(/Default style selections applied from Classic Formal Shirt/)).toBeInTheDocument();
+    expect(screen.getAllByText('Classic Formal Shirt').length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: /customize design details/i }));
     const dialog = screen.getByRole('dialog', { name: /customize design details/i });
     const sheet = within(dialog);

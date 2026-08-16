@@ -60,6 +60,7 @@ export const DesignCategoryPanel = forwardRef<HTMLElement, DesignCategoryPanelPr
           <DesignOptionCard
             key={option.id}
             option={option}
+            categoryName={category.categoryName}
             selectionType={category.selectionType}
             selected={selectedKeys.includes(option.optionKey)}
             onSelect={(selectedOption) => onSelectOption(category, selectedOption)}

@@ -1,4 +1,4 @@
-export type BuiltInGarmentDesignFamily = 'suit' | 'shirt' | 'pant' | 'panjabi' | 'generic';
+export type BuiltInGarmentDesignFamily = 'suit' | 'shirt' | 'pant' | 'panjabi' | 'waistcoat' | 'generic';
 
 export type DesignSelectionType = 'single' | 'multiple';
 

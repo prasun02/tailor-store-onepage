@@ -14,7 +14,7 @@ import { useShop } from '../features/shop/shopContext';
 type PrintMode = 'customer-token' | 'production-copy' | 'store-copy' | 'all';
 
 const copyLabels: Record<PrintMode, string> = {
-  'customer-token': 'Customer Copy',
+  'customer-token': 'Agreement / Order Sheet',
   'production-copy': 'Production Copy',
   'store-copy': 'Store Copy',
   all: 'All Copies',

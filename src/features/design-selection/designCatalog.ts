@@ -1,3 +1,4 @@
+import { primaryDesignAssetPath } from './designAssetResolver';
 import type { BuiltInGarmentDesignFamily, GarmentDesignCategory, GarmentDesignOption } from './designSelectionTypes';
 
 type CategorySeed = {
@@ -299,6 +300,58 @@ const panjabiSeeds: CategorySeed[] = [
   },
 ];
 
+const waistcoatSeeds: CategorySeed[] = [
+  {
+    name: 'Neckline Style',
+    description: 'Choose the waistcoat neckline or lapel shape.',
+    required: true,
+    options: ['V Neck', 'U Neck', 'Shawl Collar', 'Notch Lapel', 'Mandarin Collar'],
+  },
+  {
+    name: 'Front Opening',
+    description: 'Choose the front construction and opening style.',
+    required: true,
+    options: ['Single Breasted', 'Double Breasted', 'Concealed Front', 'Asymmetric Front'],
+  },
+  {
+    name: 'Pocket Style',
+    description: 'Choose the main waistcoat pocket treatment.',
+    options: ['Welt Pocket', 'Jetted Pocket', 'Patch Pocket', 'Flap Pocket', 'No Pocket'],
+  },
+  {
+    name: 'Buttoning Style',
+    description: 'Choose the visible front button arrangement.',
+    options: ['3 Button', '4 Button', '5 Button', '6 Button', 'Double Breasted 6 Button'],
+  },
+  {
+    name: 'Back Style',
+    description: 'Choose the waistcoat back fabric and adjustment finish.',
+    options: ['Fabric Back', 'Satin Back', 'Buckle Back', 'Plain Back'],
+  },
+  {
+    name: 'Length Style',
+    description: 'Choose the finished waistcoat body length.',
+    options: ['Short Length', 'Standard Length', 'Long Length'],
+  },
+  {
+    name: 'Fit Type',
+    description: 'Choose the waistcoat fit target before measurements.',
+    required: true,
+    options: ['Slim Fit', 'Tailored Fit', 'Classic Fit', 'Relaxed Fit'],
+  },
+  {
+    name: 'Lining Style',
+    description: 'Choose the waistcoat lining coverage and finish.',
+    options: ['No Lining', 'Half Lining', 'Full Lining', 'Contrast Lining'],
+  },
+  {
+    name: 'Additional Details',
+    description: 'Choose optional finishing and decorative details.',
+    multiple: true,
+    options: ['Contrast Piping', 'Embroidery', 'Fabric Covered Button', 'Metal Button', 'Back Adjuster'],
+  },
+];
+
 const genericSeeds: CategorySeed[] = [
   {
     name: 'Fit Type',
@@ -318,108 +371,6 @@ const genericSeeds: CategorySeed[] = [
     options: ['No Extra Detail', 'Contrast Piping', 'Embroidery', 'Fabric Covered Button'],
   },
 ];
-
-const assetFolderOverrides: Record<string, string> = {
-  'shirt:collar_type': 'collar',
-  'shirt:cuff_type': 'cuff',
-  'shirt:sleeve_type': 'sleeve',
-  'shirt:pocket_type': 'pocket',
-  'shirt:placket_style': 'placket',
-  'shirt:back_pleat': 'back-pleat',
-  'shirt:yoke_style': 'yoke',
-  'shirt:bottom_hem_style': 'hem',
-  'shirt:fit_type': 'fit',
-  'shirt:front_style': 'front-style',
-  'shirt:button_style': 'button',
-  'shirt:monogram_embroidery': 'monogram',
-  'shirt:contrast_options': 'contrast',
-  'shirt:additional_details': 'additional-details',
-  'suit:lapel_design': 'lapel',
-  'suit:satin_lapel': 'satin-lapel',
-  'suit:jacket_pocket': 'jacket-pocket',
-  'suit:chest_pocket': 'chest-pocket',
-  'suit:shoulder_type': 'shoulder',
-  'suit:buttoning_style': 'buttoning',
-  'suit:vent_style': 'vent',
-  'suit:sleeve_button': 'sleeve-button',
-  'suit:lining_style': 'lining',
-  'suit:trouser_front': 'trouser-front',
-  'suit:trouser_waist': 'trouser-waist',
-  'suit:trouser_bottom': 'trouser-bottom',
-  'suit:fit_type': 'fit',
-  'pant:front_style': 'front',
-  'pant:waistband_style': 'waistband',
-  'pant:belt_adjuster': 'belt-adjuster',
-  'pant:front_pocket': 'front-pocket',
-  'pant:back_pocket': 'back-pocket',
-  'pant:fly_type': 'fly',
-  'pant:bottom_opening_cuff': 'bottom',
-  'pant:crease_style': 'crease',
-  'pant:rise': 'rise',
-  'pant:fit_type': 'fit',
-  'pant:lining': 'lining',
-  'panjabi:collar_type': 'collar',
-  'panjabi:placket_style': 'placket',
-  'panjabi:button_style': 'button',
-  'panjabi:sleeve_cuff_style': 'sleeve',
-  'panjabi:side_pocket': 'side-pocket',
-  'panjabi:chest_pocket': 'chest-pocket',
-  'panjabi:side_slit': 'slit',
-  'panjabi:hem_bottom': 'hem',
-  'panjabi:embroidery_detailing': 'embroidery',
-  'panjabi:front_style': 'front-style',
-  'panjabi:back_style': 'back-style',
-  'panjabi:fit_type': 'fit',
-  'panjabi:fabric_weight': 'fabric-weight',
-  'panjabi:lining_interfacing': 'lining-interfacing',
-};
-
-const imagePathOverrides: Record<string, Record<string, string>> = {
-  'shirt:collar_type': {
-    spread: '/design-assets/shirt/collar/spread.jpg',
-    semi_spread: '/design-assets/shirt/collar/semi-spread.jpg',
-    cutaway: '/design-assets/shirt/collar/cutaway.jpg',
-    button_down: '/design-assets/shirt/collar/button-down.jpg',
-    mandarin: '/design-assets/shirt/collar/mandarin.jpg',
-    club: '/design-assets/shirt/collar/club.jpg',
-    wing: '/design-assets/shirt/collar/wing.jpg',
-  },
-  'shirt:cuff_type': {
-    single_round: '/design-assets/shirt/cuff/single-round.jpg',
-    single_angle: '/design-assets/shirt/cuff/single-angle.jpg',
-    double_round: '/design-assets/shirt/cuff/double-round.jpg',
-    double_angle: '/design-assets/shirt/cuff/double-angle.jpg',
-    french_cuff: '/design-assets/shirt/cuff/french-cuff.jpg',
-    convertible_cuff: '/design-assets/shirt/cuff/convertible-cuff.jpg',
-  },
-  'shirt:sleeve_type': {
-    full_sleeve: '/design-assets/shirt/sleeve/full-sleeve.jpg',
-    half_sleeve: '/design-assets/shirt/sleeve/half-sleeve.jpg',
-    short_sleeve: '/design-assets/shirt/sleeve/short-sleeve.jpg',
-    sleeveless: '/design-assets/shirt/sleeve/sleeveless.jpg',
-  },
-  'shirt:pocket_type': {
-    no_pocket: '/design-assets/shirt/pocket/no-pocket.jpg',
-    patch_rounded: '/design-assets/shirt/pocket/patch-rounded.jpg',
-    patch_angled: '/design-assets/shirt/pocket/patch-angled.jpg',
-    chest_pocket_with_flap: '/design-assets/shirt/pocket/chest-pocket-with-flap.jpg',
-    hidden_pocket: '/design-assets/shirt/pocket/hidden-pocket.jpg',
-  },
-};
-
-function imagePathForOption(
-  garmentType: BuiltInGarmentDesignFamily,
-  categoryKey: string,
-  optionKey: string,
-): string | null {
-  if (garmentType === 'generic') return null;
-
-  const explicitPath = imagePathOverrides[`${garmentType}:${categoryKey}`]?.[optionKey];
-  if (explicitPath) return explicitPath;
-
-  const assetFolder = assetFolderOverrides[`${garmentType}:${categoryKey}`] ?? categoryKey.replace(/_/g, '-');
-  return `/design-assets/${garmentType}/${assetFolder}/${optionKey}.jpg`;
-}
 
 function buildCategories(garmentType: BuiltInGarmentDesignFamily, seeds: CategorySeed[]): GarmentDesignCategory[] {
   return seeds.map((seed, index) => {
@@ -450,7 +401,7 @@ function buildOption(
   const optionKey = keyFromLabel(optionName);
   const isNoneOption = /^(no\b|none$)/i.test(optionName);
   const fallbackSvgIconKey = svgIconKeyForOption(garmentType, categoryKey, optionKey);
-  const thumbnailImage = imagePathForOption(garmentType, categoryKey, optionKey);
+  const thumbnailImage = primaryDesignAssetPath(garmentType, categoryKey, optionKey);
 
   return {
     id: `${categoryKey}_${optionKey}`,
@@ -837,6 +788,7 @@ export const builtInDesignCatalog: Record<BuiltInGarmentDesignFamily, GarmentDes
   shirt: buildCategories('shirt', shirtSeeds),
   pant: buildCategories('pant', pantSeeds),
   panjabi: buildCategories('panjabi', panjabiSeeds),
+  waistcoat: buildCategories('waistcoat', waistcoatSeeds),
   generic: buildCategories('generic', genericSeeds),
 };
 export function keyFromLabel(value: string): string {

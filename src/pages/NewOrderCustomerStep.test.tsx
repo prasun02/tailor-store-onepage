@@ -37,13 +37,13 @@ describe('CustomerStep', () => {
     render(<CustomerHarness />);
 
     expect(screen.getByPlaceholderText(/search existing customer by mobile, name, or customer code/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/customer name/i)).toHaveAttribute('placeholder', 'Enter customer full name');
-    expect(screen.getByLabelText(/^mobile number/i)).toHaveAttribute('placeholder', '01XXXXXXXXX');
-    expect(screen.getByLabelText(/alternative mobile number/i)).toHaveAttribute('placeholder', '01XXXXXXXXX');
-    expect(screen.getByLabelText(/email address/i)).toHaveAttribute('placeholder', 'customer@example.com');
+    expect(screen.getByLabelText(/^name/i)).toHaveAttribute('placeholder', 'Customer full name');
+    expect(screen.getByLabelText(/^mobile/i)).toHaveAttribute('placeholder', '01XXXXXXXXX');
+    expect(screen.getByLabelText(/alternative mobile/i)).toHaveAttribute('placeholder', '01XXXXXXXXX');
+    expect(screen.getByLabelText(/^email$/i)).toHaveAttribute('placeholder', 'customer@example.com');
     expect(screen.getByLabelText(/^address$/i)).toHaveAttribute('placeholder', 'House, road, area');
 
-    await user.type(screen.getByLabelText(/customer name/i), 'Nila Akter');
+    await user.type(screen.getByLabelText(/^name/i), 'Nila Akter');
     expect(screen.getByDisplayValue('Nila Akter')).toBeInTheDocument();
 
     expect(screen.queryByLabelText(/notes/i)).not.toBeInTheDocument();

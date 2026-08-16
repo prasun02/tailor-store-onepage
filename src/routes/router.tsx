@@ -9,6 +9,7 @@ import {
   BUSINESS_MANAGEMENT_ROLES,
   CUSTOMER_TOKEN_PRINT_ROLES,
   DASHBOARD_ROLES,
+  HOME_ROLES,
   ORDER_ENTRY_ROLES,
   PAYMENT_ROLES,
   PRODUCTION_PRINT_ROLES,
@@ -100,6 +101,7 @@ export const router = createBrowserRouter([
     errorElement: <ErrorBoundary />,
     children: [
       { index: true, element: <RoleHomeRedirect /> },
+      { path: 'home', lazy: protectedPageModule(() => import('../pages/HomePage'), 'HomePage', HOME_ROLES) },
       { path: 'dashboard', lazy: protectedPageModule(() => import('../pages/DashboardPage'), 'DashboardPage', DASHBOARD_ROLES) },
       { path: 'customers', lazy: protectedPageModule(() => import('../pages/CustomersPage'), 'CustomersPage', BUSINESS_MANAGEMENT_ROLES) },
       { path: 'customers/new', lazy: protectedPageModule(() => import('../pages/NewCustomerPage'), 'NewCustomerPage', BUSINESS_MANAGEMENT_ROLES) },

@@ -76,11 +76,12 @@ describe('AuthenticatedLayout branding', () => {
     expect(main).toHaveClass('min-w-0', 'overflow-x-hidden');
   });
 
-  it('filters staff navigation to New Order and Search / Delivery only', () => {
+  it('filters staff navigation to Home, New Order, and Search / Delivery only', () => {
     mocks.currentRole = 'staff';
 
     renderLayout();
 
+    expect(screen.getAllByRole('link', { name: /^home$/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /new order/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /search \/ delivery/i }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: /^orders$/i })).not.toBeInTheDocument();

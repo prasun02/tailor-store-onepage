@@ -1,5 +1,6 @@
 import type { ShopRole } from '../types/database';
 
+export const HOME_ROLES: ShopRole[] = ['owner', 'manager', 'staff', 'cutter', 'tailor', 'viewer'];
 export const OWNER_ROLES: ShopRole[] = ['owner'];
 export const BUSINESS_MANAGEMENT_ROLES: ShopRole[] = ['owner', 'manager'];
 export const ADMIN_ROLES: ShopRole[] = OWNER_ROLES;
@@ -28,11 +29,7 @@ export function hasAnyRole(role: ShopRole | null | undefined, allowedRoles: Read
 }
 
 export function defaultPathForRole(role: ShopRole | null | undefined): string {
-  if (hasAnyRole(role, DASHBOARD_ROLES)) return '/dashboard';
-  if (hasAnyRole(role, BUSINESS_MANAGEMENT_ROLES)) return '/orders';
-  if (hasAnyRole(role, PRODUCTION_ROLES)) return '/production';
-  if (hasAnyRole(role, ORDER_ENTRY_ROLES)) return '/orders/new';
-  if (hasAnyRole(role, SEARCH_DELIVERY_ROLES)) return '/token-search';
+  if (hasAnyRole(role, HOME_ROLES)) return '/home';
   return '/membership-suspended';
 }
 

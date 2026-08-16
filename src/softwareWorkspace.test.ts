@@ -10,15 +10,20 @@ describe('compact software workspace contract', () => {
   it('defines the centralized old-ERP palette', () => {
     const css = readFileSync(join(process.cwd(), 'src/styles/index.css'), 'utf8');
     const tokens = [
-      '--app-bg: #E9EEF2',
+      '--app-bg: #ECEFF2',
       '--panel-bg: #FFFFFF',
-      '--panel-muted: #F6F8FA',
-      '--border: #B8C4CC',
+      '--panel-muted: #F3F5F6',
+      '--border: #B9C5CC',
       '--border-soft: #D5DDE3',
-      '--sidebar-bg: #05343A',
-      '--topbar-bg: #073B42',
-      '--primary: #07545B',
-      '--primary-hover: #053F45',
+      '--panel-border: #B9C5CC',
+      '--input-border: #AEB8BF',
+      '--section-heading: #08636B',
+      '--warning-bg: #FFF4D6',
+      '--error-bg: #FFECEC',
+      '--sidebar-bg: #063F46',
+      '--topbar-bg: #06464D',
+      '--primary: #0B4F57',
+      '--primary-hover: #063F46',
       '--text-main: #17212B',
       '--text-muted: #52616F',
       '--input-bg: #FFFFFF',
@@ -28,6 +33,9 @@ describe('compact software workspace contract', () => {
     tokens.forEach((token) => expect(css).toContain(token));
     expect(css).toContain('[data-software-shell] main');
     expect(css).toContain('min-width: 0');
+    expect(css).toContain('.software-page-header');
+    expect(css).toContain('.software-panel-title');
+    expect(css).toContain('.software-form-grid');
   });
 
   it('keeps the New Order workspace as six named software sections', () => {
@@ -43,8 +51,26 @@ describe('compact software workspace contract', () => {
     expect(source).toContain('data-testid="new-order-software-toolbar"');
     expect(source).toContain('data-testid="compact-order-panel"');
     expect(source).toContain('data-testid="order-action-bar"');
+    expect(source).toContain('Customer Details');
+    expect(source).toContain('Item Details');
+    expect(source).toContain('Payment & Delivery');
   });
 
+  it('defines an isolated one-page A4 agreement and one-page print-copy contract', () => {
+    const source = readFileSync(join(process.cwd(), 'src/pages/NewOrderPage.tsx'), 'utf8');
+    const css = readFileSync(join(process.cwd(), 'src/styles/index.css'), 'utf8');
+    const printCss = readFileSync(join(process.cwd(), 'src/features/printing/printStyles.css'), 'utf8');
+
+    expect(source).toContain('data-testid="final-a4-agreement"');
+    expect(source).toContain('data-a4-page-count="1"');
+    expect(source).toContain('Print Agreement / Order Sheet');
+    expect(css).toContain('.agreement-sheet');
+    expect(css).toContain('width: 210mm');
+    expect(css).toContain('height: 297mm');
+    expect(printCss).toContain('size: A4 portrait');
+    expect(printCss).toContain('.print-document');
+    expect(printCss).not.toMatch(/aside,\s*\n\s*nav,\s*\n\s*header/);
+  });
   it('maps every design model to a distinct local image that exists under public', () => {
     const models = Object.values(builtInGarmentDesignModels).flat();
     const paths = models.map((model) => model.previewImage);

@@ -36,6 +36,30 @@ describe('built-in garment design catalog', () => {
     expect(categories).not.toContain('Trouser Front');
   });
 
+  it('keeps waistcoat distinct and maps every current garment alias to an image-backed family', () => {
+    const categories = getBuiltInDesignCategories('Waistcoat');
+    const categoryNames = categories.map((category) => category.categoryName);
+
+    expect(garmentDesignFamilyFromName('Waistcoat')).toBe('waistcoat');
+    expect(garmentDesignFamilyFromName('Pajama')).toBe('pant');
+    expect(garmentDesignFamilyFromName('Sherwani')).toBe('panjabi');
+    expect(categoryNames).toEqual([
+      'Neckline Style',
+      'Front Opening',
+      'Pocket Style',
+      'Buttoning Style',
+      'Back Style',
+      'Length Style',
+      'Fit Type',
+      'Lining Style',
+      'Additional Details',
+    ]);
+    expect(optionFor(categoryFor('Waistcoat', 'Neckline Style'), 'V Neck').thumbnailImage)
+      .toBe('/design-assets/waistcoat/neckline-style/v-neck.png');
+    expect(getBuiltInDesignCategories('Other').every((category) => category.options.every((option) => Boolean(option.thumbnailImage))))
+      .toBe(true);
+  });
+
   it('uses requested local image assets for shirt design options', () => {
     const collar = categoryFor('Shirt', 'Collar Type');
 

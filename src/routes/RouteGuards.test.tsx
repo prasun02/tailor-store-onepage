@@ -38,61 +38,61 @@ describe('RequireRole', () => {
       <MemoryRouter initialEntries={['/settings']}>
         <Routes>
           <Route path="/settings" element={<RequireRole allowedRoles={ADMIN_ROLES}><div>Settings Content</div></RequireRole>} />
-          <Route path="/orders/new" element={<div>New Order Landing</div>} />
+          <Route path="/home" element={<div>Home Landing</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
     expect(screen.queryByText('Settings Content')).not.toBeInTheDocument();
-    expect(screen.getByText('New Order Landing')).toBeInTheDocument();
+    expect(screen.getByText('Home Landing')).toBeInTheDocument();
   });
 
-  it('blocks production roles from order-entry URLs and sends them to production', () => {
+  it('blocks production roles from order-entry URLs and sends them to Home', () => {
     mocks.currentRole = 'tailor';
 
     render(
       <MemoryRouter initialEntries={['/orders/new']}>
         <Routes>
           <Route path="/orders/new" element={<RequireRole allowedRoles={ORDER_ENTRY_ROLES}><div>New Order Landing</div></RequireRole>} />
-          <Route path="/production" element={<div>Production Landing</div>} />
+          <Route path="/home" element={<div>Home Landing</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
     expect(screen.queryByText('New Order Landing')).not.toBeInTheDocument();
-    expect(screen.getByText('Production Landing')).toBeInTheDocument();
+    expect(screen.getByText('Home Landing')).toBeInTheDocument();
   });
 });
 
 describe('RoleHomeRedirect', () => {
 
-  it('sends managers home to Orders instead of owner Dashboard', () => {
+  it('sends managers to the shared Home landing', () => {
     mocks.currentRole = 'manager';
 
     render(
       <MemoryRouter initialEntries={['/']}>
         <Routes>
           <Route path="/" element={<RoleHomeRedirect />} />
-          <Route path="/orders" element={<div>Orders Landing</div>} />
+          <Route path="/home" element={<div>Home Landing</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Orders Landing')).toBeInTheDocument();
+    expect(screen.getByText('Home Landing')).toBeInTheDocument();
   });
-  it('sends staff home to New Order instead of Dashboard', () => {
+  it('sends staff to the shared Home landing', () => {
     mocks.currentRole = 'staff';
 
     render(
       <MemoryRouter initialEntries={['/']}>
         <Routes>
           <Route path="/" element={<RoleHomeRedirect />} />
-          <Route path="/orders/new" element={<div>New Order Landing</div>} />
+          <Route path="/home" element={<div>Home Landing</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('New Order Landing')).toBeInTheDocument();
+    expect(screen.getByText('Home Landing')).toBeInTheDocument();
   });
 });
 

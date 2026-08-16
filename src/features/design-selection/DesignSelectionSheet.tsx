@@ -65,7 +65,7 @@ export function DesignSelectionSheet({
               Faabrico Design Sheet
             </p>
             <h2 id="design-selection-title" className="mt-1 text-xl font-semibold text-slate-950 sm:text-2xl">Customize Design Details</h2>
-            <p className="mt-0.5 text-sm text-slate-600">Item {itemNumber} ? {garmentName} ? all categories are visible together for staff and customer review.</p>
+            <p className="mt-0.5 text-sm text-slate-600">Item {itemNumber} · {garmentName} · all categories are visible together for staff and customer review.</p>
           </div>
 
           <label className="relative block">

@@ -1,11 +1,10 @@
-import { CheckCircle2, Eye, Sparkles, X } from 'lucide-react';
+import { CheckCircle2, Eye, Sparkles, X, ZoomIn } from 'lucide-react';
 import { useState } from 'react';
 import { GarmentMockup } from '../preview/GarmentMockup';
 import { buildPreviewMetadata } from '../preview/previewUtils';
 import { cn } from '../../utils/cn';
 import {
   garmentDesignModelDefaultEntries,
-  garmentDesignModelDefaultSummary,
   type GarmentDesignModel,
 } from './garmentDesignModels';
 
@@ -45,45 +44,34 @@ export function GarmentDesignModelSelector({
               <article
                 key={model.modelKey}
                 className={cn(
-                  'flex min-w-0 flex-col overflow-hidden rounded-sm border bg-white',
+                  'relative flex min-w-0 flex-col overflow-hidden rounded-lg border bg-white shadow-sm',
                   selected ? 'border-brand-700 ring-1 ring-brand-700' : 'border-slate-300 hover:border-brand-500',
                 )}
               >
-                <GarmentDesignModelVisual model={model} className="h-52" />
+                {selected ? (
+                  <span className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-full bg-brand-700 px-2 py-1 text-xs font-semibold text-white shadow-sm">
+                    <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />
+                    Selected
+                  </span>
+                ) : null}
+                <GarmentDesignModelVisual model={model} className="h-36 sm:h-40" />
                 <div className="flex flex-1 flex-col p-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-base font-semibold text-slate-950">{model.modelName}</h3>
-                      <p className="mt-1 text-sm leading-5 text-slate-600">{model.description}</p>
-                    </div>
-                    {selected ? <CheckCircle2 aria-label="Selected design model" className="h-5 w-5 shrink-0 text-brand-700" /> : null}
-                  </div>
-
-                  <div className="mt-2 rounded-sm border border-slate-300 bg-slate-50 p-2">
-                    <p className="text-xs font-semibold uppercase text-slate-500">Best use</p>
-                    <p className="mt-1 text-sm font-semibold text-slate-800">{model.useCase}</p>
-                  </div>
-
-                  <div className="mt-2 flex-1">
-                    <p className="text-xs font-semibold uppercase text-slate-500">Default style</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-700">{garmentDesignModelDefaultSummary(model)}</p>
-                  </div>
-
+                  <h3 className="min-h-10 text-sm font-semibold leading-5 text-slate-950">{model.modelName}</h3>
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => setPreviewModel(model)}
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border border-slate-300 bg-white px-2 text-sm font-semibold text-brand-800 hover:bg-brand-50"
+                      onClick={() => onChoose(model)}
+                      className="inline-flex min-h-9 items-center justify-center rounded-md bg-brand-700 px-2 text-sm font-semibold text-white hover:bg-brand-800"
                     >
-                      <Eye aria-hidden="true" className="h-4 w-4" />
-                      Preview
+                      {selected ? 'Selected' : 'Select'}
                     </button>
                     <button
                       type="button"
-                      onClick={() => onChoose(model)}
-                      className="inline-flex min-h-9 items-center justify-center rounded-sm bg-brand-700 px-2 text-sm font-semibold text-white hover:bg-brand-800"
+                      onClick={() => setPreviewModel(model)}
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-2 text-sm font-semibold text-brand-800 hover:bg-brand-50"
                     >
-                      {selected ? 'Selected Design' : 'Choose This Design'}
+                      <Eye aria-hidden="true" className="h-4 w-4" />
+                      Preview
                     </button>
                   </div>
                 </div>
@@ -120,6 +108,7 @@ export function GarmentDesignModelPreviewModal({
   onChoose: () => void;
 }) {
   const defaultEntries = garmentDesignModelDefaultEntries(model);
+  const [zoomed, setZoomed] = useState(false);
 
   return (
     <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/75 p-3" role="dialog" aria-modal="true" aria-labelledby="garment-model-preview-title">
@@ -136,11 +125,23 @@ export function GarmentDesignModelPreviewModal({
         </header>
 
         <div className="grid gap-5 p-4 lg:grid-cols-[minmax(18rem,0.9fr)_minmax(0,1.1fr)]">
-          <GarmentDesignModelVisual model={model} className="min-h-96 rounded-lg" large />
+          <div>
+            <button type="button" onClick={() => setZoomed(true)} className="block w-full rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-300" aria-label={'Zoom image for ' + model.modelName}>
+              <GarmentDesignModelVisual model={model} className="min-h-96 rounded-lg" large />
+            </button>
+            <button type="button" onClick={() => setZoomed(true)} className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-brand-800 hover:bg-brand-50">
+              <ZoomIn aria-hidden="true" className="h-4 w-4" />
+              Zoom Image
+            </button>
+          </div>
           <div className="space-y-4">
             <section className="rounded-lg border border-brand-200 bg-brand-50 p-4">
               <h3 className="text-sm font-semibold text-slate-950">Design description</h3>
               <p className="mt-2 text-sm leading-6 text-slate-700">{model.description}</p>
+            </section>
+            <section className="rounded-lg border border-slate-200 bg-white p-4">
+              <h3 className="text-sm font-semibold text-slate-950">Best use</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-700">{model.useCase}</p>
             </section>
             <section className="rounded-lg border border-slate-200 bg-white p-4">
               <h3 className="text-sm font-semibold text-slate-950">Default style categories</h3>
@@ -165,6 +166,16 @@ export function GarmentDesignModelPreviewModal({
           </button>
         </footer>
       </div>
+      {zoomed ? (
+        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/90 p-3" role="dialog" aria-modal="true" aria-label={'Zoomed image for ' + model.modelName}>
+          <button type="button" onClick={() => setZoomed(false)} title="Close zoom" className="absolute right-4 top-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-700 shadow-lg">
+            <X aria-hidden="true" className="h-5 w-5" />
+          </button>
+          <div className="h-[88vh] w-[94vw] max-w-6xl">
+            <GarmentDesignModelVisual model={model} className="h-full w-full rounded-lg border-0 bg-transparent" large />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

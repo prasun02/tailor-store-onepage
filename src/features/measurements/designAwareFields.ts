@@ -9,12 +9,14 @@ export type DesignMeasurementSection = {
 export function measurementFieldIsRelevant(field: MeasurementField, designSnapshot: unknown): boolean {
   const styleValues = styleValuesFromDesignSnapshot(designSnapshot);
   const selectedSleeve = displayValue(styleValues.sleeve_type ?? styleValues.sleeve_cuff_style).toLowerCase();
+  const selectedCuff = displayValue(styleValues.cuff_type).toLowerCase();
   const token = normalizedToken(`${field.field_key} ${field.label}`);
   const hidesWristAndCuff = selectedSleeve.includes('short sleeve')
     || selectedSleeve.includes('half sleeve')
     || selectedSleeve.includes('sleeveless');
+  const needsFrenchCuffMeasurement = selectedCuff.includes('french cuff');
 
-  if (hidesWristAndCuff && (token.includes('wrist') || token.includes('cuff'))) {
+  if (hidesWristAndCuff && !needsFrenchCuffMeasurement && (token.includes('wrist') || token.includes('cuff'))) {
     return false;
   }
 

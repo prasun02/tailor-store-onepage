@@ -28,7 +28,7 @@ export function Button({ variant = 'primary', icon: Icon, className, children, .
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn('rounded-sm border border-slate-300 bg-white p-3', className)}>{children}</section>;
+  return <section className={cn('software-panel p-3', className)}>{children}</section>;
 }
 
 export function SectionHeader({ title, description, icon: Icon }: { title: string; description?: string; icon?: LucideIcon }) {
@@ -40,7 +40,7 @@ export function SectionHeader({ title, description, icon: Icon }: { title: strin
         </span>
       ) : null}
       <div>
-        <h2 className="text-base font-semibold text-slate-950">{title}</h2>
+        <h2 className="text-sm font-semibold text-[var(--section-heading)]">{title}</h2>
         {description ? <p className="mt-1 text-sm leading-6 text-slate-600">{description}</p> : null}
       </div>
     </header>
@@ -48,7 +48,7 @@ export function SectionHeader({ title, description, icon: Icon }: { title: strin
 }
 
 export function FormGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('grid gap-3 md:grid-cols-2', className)}>{children}</div>;
+  return <div className={cn('software-form-grid', className)}>{children}</div>;
 }
 
 export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'accent' | 'success' | 'warning' }) {

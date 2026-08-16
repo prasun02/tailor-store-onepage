@@ -27,15 +27,20 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  --app-bg: #E9EEF2;
+  --app-bg: #ECEFF2;
   --panel-bg: #FFFFFF;
-  --panel-muted: #F6F8FA;
-  --border: #B8C4CC;
+  --panel-muted: #F3F5F6;
+  --border: #B9C5CC;
   --border-soft: #D5DDE3;
-  --sidebar-bg: #05343A;
-  --topbar-bg: #073B42;
-  --primary: #07545B;
-  --primary-hover: #053F45;
+  --panel-border: #B9C5CC;
+  --input-border: #AEB8BF;
+  --section-heading: #08636B;
+  --warning-bg: #FFF4D6;
+  --error-bg: #FFECEC;
+  --sidebar-bg: #063F46;
+  --topbar-bg: #06464D;
+  --primary: #0B4F57;
+  --primary-hover: #063F46;
   --text-main: #17212B;
   --text-muted: #52616F;
   --input-bg: #FFFFFF;
@@ -104,8 +109,86 @@ textarea::placeholder {
 [data-software-shell] main {
   min-width: 0;
   max-width: none;
+  font-size: 0.9375rem;
 }
 
+[data-software-shell] button,
+[data-software-shell] input,
+[data-software-shell] select,
+[data-software-shell] textarea {
+  border-radius: 0.125rem;
+  box-shadow: none;
+}
+
+[data-software-shell] input,
+[data-software-shell] select {
+  min-height: 2.125rem;
+  border-color: var(--input-border);
+  background: var(--input-bg);
+}
+
+[data-software-shell] textarea {
+  min-height: 4.5rem;
+  border-color: var(--input-border);
+  background: var(--input-bg);
+}
+
+[data-software-shell] input:focus,
+[data-software-shell] select:focus,
+[data-software-shell] textarea:focus {
+  border-color: var(--section-heading);
+  outline: 1px solid color-mix(in srgb, var(--section-heading) 35%, transparent);
+  outline-offset: 0;
+}
+
+.software-page-header {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--panel-border);
+  border-left: 4px solid var(--section-heading);
+  background: var(--panel-bg);
+  padding: 0.55rem 0.75rem;
+}
+
+.software-panel {
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+}
+
+.software-panel-title {
+  margin: 0;
+  border-bottom: 1px solid var(--panel-border);
+  background: var(--table-header);
+  padding: 0.45rem 0.7rem;
+  color: var(--section-heading);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.software-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+}
+
+@media (min-width: 768px) {
+  .software-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .software-form-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+[data-software-shell] .rounded-md,
 [data-software-shell] .rounded-lg,
 [data-software-shell] .rounded-xl,
 [data-software-shell] .rounded-2xl {
@@ -174,5 +257,449 @@ textarea::placeholder {
 
   body {
     font-size: 11px;
+  }
+}
+
+/* Centered A4 customer agreement used by New Order preview and browser printing. */
+.agreement-preview {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.agreement-sheet {
+  box-sizing: border-box;
+  display: flex;
+  width: 210mm;
+  min-height: 297mm;
+  max-width: 100%;
+  margin: 0 auto;
+  flex-direction: column;
+  padding: 9mm;
+  overflow: hidden;
+  border: 1px solid #94a3b8;
+  background: #ffffff;
+  color: #17212b;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.14);
+  font-size: 10px;
+  line-height: 1.28;
+}
+
+.agreement-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 7mm;
+  padding-bottom: 3mm;
+  border-bottom: 2px solid #05343a;
+}
+
+.agreement-brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 3mm;
+}
+
+.agreement-logo {
+  display: flex;
+  width: 30mm;
+  height: 14mm;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid #05343a;
+  background: #05343a;
+}
+
+.agreement-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.agreement-brand h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #10202a;
+}
+
+.agreement-brand p,
+.agreement-title-block p {
+  margin: 1px 0 0;
+  color: #52616f;
+  font-size: 8.5px;
+}
+
+.agreement-brand .agreement-subtitle {
+  font-weight: 700;
+  color: #07545b;
+}
+
+.agreement-title-block {
+  flex: none;
+  text-align: right;
+}
+
+.agreement-title-block .agreement-kicker {
+  margin: 0;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #07545b;
+}
+
+.agreement-title-block h3 {
+  margin: 1px 0 2px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #10202a;
+}
+
+.agreement-top-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5mm;
+  margin-top: 2.5mm;
+}
+
+.agreement-section {
+  min-width: 0;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+}
+
+.agreement-section > h4,
+.agreement-section-heading {
+  margin: 0;
+  border-bottom: 1px solid #cbd5e1;
+  background: #eef3f6;
+  padding: 1.2mm 1.8mm;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #05343a;
+}
+
+.agreement-section--compact > h4 {
+  padding: 1mm 1.4mm;
+}
+
+.agreement-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px;
+  background: #d5dde3;
+}
+
+.agreement-field {
+  min-width: 0;
+  padding: 1.1mm 1.4mm;
+  background: #ffffff;
+}
+
+.agreement-field--wide {
+  grid-column: 1 / -1;
+}
+
+.agreement-field dt {
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.agreement-field dd {
+  margin: 0.4mm 0 0;
+  overflow-wrap: anywhere;
+  font-size: 8.8px;
+  font-weight: 700;
+  color: #17212b;
+}
+
+.agreement-field--emphasis {
+  background: #fff8e1;
+}
+
+.agreement-field--emphasis dd {
+  color: #8a650f;
+}
+
+.agreement-items,
+.agreement-payment {
+  margin-top: 2.5mm;
+  border: 1px solid #94a3b8;
+}
+
+.agreement-item + .agreement-item {
+  border-top: 1.5px solid #94a3b8;
+}
+
+.agreement-item-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2mm;
+  padding: 1.3mm 1.8mm;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.agreement-item-heading p,
+.agreement-item-heading h4 {
+  margin: 0;
+}
+
+.agreement-item-heading p {
+  font-size: 7px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.agreement-item-heading h4 {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.agreement-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 1mm 3mm;
+  font-size: 7.6px;
+  color: #52616f;
+}
+
+.agreement-item-meta strong {
+  color: #17212b;
+}
+
+.agreement-item-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 1fr);
+  gap: 1.5mm;
+  padding: 1.5mm;
+}
+
+.agreement-design-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 1px;
+  background: #e2e8f0;
+}
+
+.agreement-design-list > div {
+  min-width: 0;
+  padding: 0.8mm 1mm;
+  background: #ffffff;
+}
+
+.agreement-design-list dt {
+  font-size: 6.7px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.agreement-design-list dd {
+  margin: 0.3mm 0 0;
+  overflow-wrap: anywhere;
+  font-size: 7.8px;
+  font-weight: 700;
+}
+
+.agreement-model-name,
+.agreement-empty {
+  margin: 1mm;
+  padding: 1mm;
+  background: #eef5f6;
+  font-size: 7.5px;
+  font-weight: 700;
+  color: #05343a;
+}
+
+.agreement-section .w-full.border-collapse {
+  font-size: 7.5px;
+}
+
+.agreement-section .w-full.border-collapse th,
+.agreement-section .w-full.border-collapse td {
+  padding: 0.7mm 1mm;
+}
+
+.agreement-reference-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1mm;
+  padding: 1mm;
+}
+
+.agreement-model-image,
+.agreement-fabric-image {
+  box-sizing: border-box;
+  width: 100%;
+  height: 16mm;
+  min-height: 0;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+}
+
+.agreement-fabric-image > div {
+  transform: scale(0.45);
+}
+
+.agreement-design-images {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8mm;
+  padding: 0 1mm 1mm;
+}
+
+.agreement-design-thumb {
+  width: 100%;
+  height: 13mm !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+  border-radius: 0 !important;
+}
+
+.agreement-design-thumb span {
+  font-size: 5.8px;
+  line-height: 1.05;
+}
+
+.agreement-instruction,
+.agreement-order-notes,
+.agreement-acceptance {
+  margin: 0;
+  padding: 1.2mm 1.8mm;
+  border-top: 1px solid #cbd5e1;
+  background: #fff8e1;
+  font-size: 7.7px;
+  color: #713f12;
+}
+
+.agreement-payment-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px;
+  background: #d5dde3;
+}
+
+.agreement-footer {
+  margin-top: auto;
+  padding-top: 3mm;
+}
+
+.agreement-acceptance {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #52616f;
+  text-align: center;
+}
+
+.agreement-signatures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8mm;
+  margin-top: 8mm;
+}
+
+.agreement-thanks {
+  margin: 3mm 0 0;
+  text-align: center;
+  font-size: 8px;
+  font-weight: 800;
+  color: #07545b;
+}
+
+@media screen and (max-width: 720px) {
+  .agreement-sheet {
+    width: 100%;
+    min-height: 0;
+    padding: 0.75rem;
+    font-size: 11px;
+  }
+
+  .agreement-header,
+  .agreement-item-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .agreement-title-block {
+    text-align: left;
+  }
+
+  .agreement-top-grid,
+  .agreement-item-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .agreement-item-meta {
+    justify-content: flex-start;
+  }
+
+  .agreement-payment-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .agreement-signatures {
+    gap: 1rem;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  [data-software-shell] {
+    display: block !important;
+    min-height: 0 !important;
+    background: #ffffff !important;
+  }
+
+  [data-software-shell] > div,
+  [data-software-shell] main,
+  [data-agreement-stage="true"],
+  [data-testid="compact-order-panel"] {
+    display: block !important;
+    width: 210mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+  }
+
+  .agreement-preview {
+    display: block;
+    width: 210mm;
+    margin: 0;
+    overflow: visible;
+  }
+
+  .agreement-sheet {
+    width: 210mm;
+    height: 297mm;
+    min-height: 297mm;
+    max-width: none;
+    margin: 0;
+    padding: 7mm;
+    overflow: hidden;
+    border: 0;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }

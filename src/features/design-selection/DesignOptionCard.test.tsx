@@ -69,15 +69,16 @@ describe('DesignOptionCard', () => {
     );
 
     expect(screen.getByRole('img', { name: 'Spread' })).toHaveAttribute('src', '/design-assets/shirt/collar/spread.jpg');
-    expect(screen.queryByTestId('design-option-svg-fallback')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('design-option-image-fallback')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /select spread/i })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: /preview spread/i })).toBeInTheDocument();
   });
 
-  it('renders the fallback SVG only when the thumbnail image is missing', () => {
+  it('resolves the relevant local category image when snapshot image fields are empty', () => {
     render(
       <DesignOptionCard
         option={cuffOption}
+        categoryName="Cuff Type"
         selected={false}
         selectionType="single"
         onSelect={vi.fn()}
@@ -85,12 +86,25 @@ describe('DesignOptionCard', () => {
       />,
     );
 
-    expect(screen.getByTestId('design-option-svg-fallback')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'French Cuff' })).toHaveAttribute('data-icon-key', 'shirt_cuff_french');
-    expect(document.querySelector('img[src]')).toBeNull();
+    expect(screen.getByRole('img', { name: 'French Cuff' })).toHaveAttribute('src', '/design-assets/shirt/cuff/french-cuff.jpg');
+    expect(screen.queryByTestId('design-option-image-fallback')).not.toBeInTheDocument();
   });
 
-  it('falls back to SVG when an image path is broken without crashing', () => {
+  it('shows a clean named fallback when no image candidate exists', () => {
+    render(
+      <DesignOptionThumbnail
+        fallbackSvgIconKey="shirt_cuff_french"
+        imageUrl={null}
+        label="French Cuff"
+        fallbackLabel="Cuff Type: French Cuff"
+      />,
+    );
+
+    expect(screen.getByTestId('design-option-image-fallback')).toBeInTheDocument();
+    expect(screen.getByText('Image not available')).toBeInTheDocument();
+    expect(screen.getByText('Cuff Type: French Cuff')).toBeInTheDocument();
+  });
+  it('shows the clean fallback when an image path is broken without crashing', () => {
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     render(
@@ -103,12 +117,12 @@ describe('DesignOptionCard', () => {
 
     fireEvent.error(screen.getByRole('img', { name: 'Broken Spread' }));
 
-    expect(screen.getByRole('img', { name: 'Broken Spread fallback preview' })).toHaveAttribute('data-icon-key', 'shirt_collar_spread');
-    expect(warning).toHaveBeenCalledWith('Missing design image: /design-assets/shirt/collar/missing.jpg');
+    expect(screen.getByText('Image not available')).toBeInTheDocument();
+    expect(warning).toHaveBeenCalledWith('Missing design option image: /design-assets/shirt/collar/missing.jpg');
     warning.mockRestore();
   });
 
-  it('tries the custom image before rendering the SVG fallback', () => {
+  it('tries the custom image before rendering the clean fallback', () => {
     render(
       <DesignOptionThumbnail
         fallbackSvgIconKey="shirt_collar_spread"
@@ -121,11 +135,11 @@ describe('DesignOptionCard', () => {
     fireEvent.error(screen.getByRole('img', { name: 'Custom Spread' }));
 
     expect(screen.getByRole('img', { name: 'Custom Spread' })).toHaveAttribute('src', 'https://example.com/custom-spread.jpg');
-    expect(screen.queryByTestId('design-option-svg-fallback')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('design-option-image-fallback')).not.toBeInTheDocument();
 
     fireEvent.error(screen.getByRole('img', { name: 'Custom Spread' }));
 
-    expect(screen.getByTestId('design-option-svg-fallback')).toBeInTheDocument();
+    expect(screen.getByTestId('design-option-image-fallback')).toBeInTheDocument();
   });
 });
 
@@ -142,10 +156,10 @@ describe('DesignOptionPreviewModal', () => {
     );
 
     expect(screen.getByRole('img', { name: 'Thumbnail Only' })).toHaveAttribute('src', '/design-assets/shirt/collar/spread.jpg');
-    expect(screen.queryByTestId('design-option-svg-fallback')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('design-option-image-fallback')).not.toBeInTheDocument();
   });
 
-  it('falls back to SVG in the preview modal when every image source is missing', () => {
+  it('uses the relevant local category image in the preview modal when snapshot paths are empty', () => {
     render(
       <DesignOptionPreviewModal
         category={category}
@@ -156,8 +170,8 @@ describe('DesignOptionPreviewModal', () => {
       />,
     );
 
-    expect(screen.getByTestId('design-option-svg-fallback')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'French Cuff' })).toHaveAttribute('data-icon-key', 'shirt_cuff_french');
+    expect(screen.getByRole('img', { name: 'French Cuff' })).toHaveAttribute('src', '/design-assets/shirt/cuff/french-cuff.jpg');
+    expect(screen.queryByTestId('design-option-image-fallback')).not.toBeInTheDocument();
   });
 
   it('renders option.previewImage in the large preview modal', () => {
@@ -177,5 +191,24 @@ describe('DesignOptionPreviewModal', () => {
     expect(screen.getByRole('img', { name: 'Spread' })).toHaveAttribute('src', '/design-assets/shirt/collar/spread-preview.jpg');
     expect(screen.getByText('Classic spread collar with balanced opening.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /keep this option/i })).toBeInTheDocument();
+  });
+
+  it('opens and closes the zoomed large-image viewer', () => {
+    render(
+      <DesignOptionPreviewModal
+        category={category}
+        option={collarOption}
+        selected={false}
+        onClose={vi.fn()}
+        onChoose={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /open large image for spread/i }));
+    expect(screen.getByRole('dialog', { name: /zoomed image for spread/i })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /spread large preview/i })).toHaveAttribute('src', '/design-assets/shirt/collar/spread-preview.jpg');
+
+    fireEvent.click(screen.getByRole('button', { name: /close large image/i }));
+    expect(screen.queryByRole('dialog', { name: /zoomed image for spread/i })).not.toBeInTheDocument();
   });
 });

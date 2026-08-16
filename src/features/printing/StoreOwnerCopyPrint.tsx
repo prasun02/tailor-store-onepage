@@ -27,7 +27,12 @@ export function StoreOwnerCopyPrint({ detail, shop, printedBy = 'Current user', 
   const latestPayment = latestCompletedPayment(detail);
 
   return (
-    <section className="print-document store-copy" data-testid="store-copy">
+    <section
+      className="print-document print-sheet print-sheet--a4 store-copy"
+      data-testid="store-copy"
+      data-print-copy="store-owner"
+      data-a4-page-count="1"
+    >
       <PrintHeader shop={brand} title="Owner / Store Copy" subtitle="Complete internal order summary" orderNumber={order.order_number} />
 
       <div className="print-section print-meta-grid">

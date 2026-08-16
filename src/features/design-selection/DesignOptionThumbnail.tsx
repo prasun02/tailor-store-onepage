@@ -1,6 +1,6 @@
+import { ImageOff } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '../../utils/cn';
-import { DesignSvgIcon } from './designIconRegistry';
 
 type DesignOptionThumbnailProps = {
   fallbackSvgIconKey?: string | null;
@@ -8,6 +8,7 @@ type DesignOptionThumbnailProps = {
   imageUrl?: string | null;
   fallbackImageUrls?: Array<string | null | undefined>;
   label: string;
+  fallbackLabel?: string;
   selected?: boolean;
   disabled?: boolean;
   className?: string;
@@ -18,11 +19,10 @@ type DesignOptionThumbnailProps = {
 const warnedMissingImages = new Set<string>();
 
 export function DesignOptionThumbnail({
-  fallbackSvgIconKey,
-  svgIconKey,
   imageUrl,
   fallbackImageUrls = [],
   label,
+  fallbackLabel,
   selected = false,
   disabled = false,
   className,
@@ -34,15 +34,13 @@ export function DesignOptionThumbnail({
     .map((candidate) => candidate?.trim() ?? '')
     .filter((candidate, index, candidates) => Boolean(candidate) && candidates.indexOf(candidate) === index);
   const activeImageUrl = candidateImageUrls.find((candidate) => !brokenImageUrls.includes(candidate)) ?? null;
-  const hasBrokenImage = candidateImageUrls.some((candidate) => brokenImageUrls.includes(candidate));
-  const fallbackKey = fallbackSvgIconKey ?? svgIconKey;
 
   function handleImageError(failedImageUrl: string) {
     setBrokenImageUrls((current) => current.includes(failedImageUrl) ? current : [...current, failedImageUrl]);
 
     if (import.meta.env.DEV && !warnedMissingImages.has(failedImageUrl)) {
       warnedMissingImages.add(failedImageUrl);
-      console.warn(`Missing design image: ${failedImageUrl}`);
+      console.warn(`Missing design option image: ${failedImageUrl}`);
     }
   }
 
@@ -66,8 +64,12 @@ export function DesignOptionThumbnail({
           onError={() => handleImageError(activeImageUrl)}
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center bg-slate-50 p-3" data-testid="design-option-svg-fallback">
-          <DesignSvgIcon svgIconKey={fallbackKey} label={hasBrokenImage ? `${label} fallback preview` : label} className="max-h-28" />
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-slate-50 p-3 text-center" data-testid="design-option-image-fallback">
+          <ImageOff aria-hidden="true" className="h-7 w-7 text-slate-400" />
+          <span className="text-xs font-semibold text-slate-600">Image not available</span>
+          <span className="line-clamp-2 text-[0.65rem] font-medium leading-3 text-slate-500">
+            {fallbackLabel ?? label}
+          </span>
         </div>
       )}
     </div>

@@ -22,7 +22,11 @@ export type DesignSelectionEntry = {
 export function garmentDesignFamilyFromName(garmentName: string | null | undefined): BuiltInGarmentDesignFamily {
   const normalized = normalizeText(garmentName ?? '');
 
-  if (matchesAny(normalized, ['suit', 'blazer', 'coat', 'waistcoat', 'coti', 'safari'])) {
+  if (matchesAny(normalized, ['waistcoat', 'coti', 'vest'])) {
+    return 'waistcoat';
+  }
+
+  if (matchesAny(normalized, ['suit', 'blazer', 'coat', 'safari'])) {
     return 'suit';
   }
 
@@ -30,11 +34,11 @@ export function garmentDesignFamilyFromName(garmentName: string | null | undefin
     return 'shirt';
   }
 
-  if (matchesAny(normalized, ['pant', 'trouser'])) {
+  if (matchesAny(normalized, ['pant', 'trouser', 'pajama', 'pyjama'])) {
     return 'pant';
   }
 
-  if (matchesAny(normalized, ['panjabi', 'punjabi', 'kurta', 'jubba', 'kabuli'])) {
+  if (matchesAny(normalized, ['panjabi', 'punjabi', 'kurta', 'jubba', 'kabuli', 'sherwani'])) {
     return 'panjabi';
   }
 
@@ -179,7 +183,7 @@ export function designModelFromSnapshot(snapshot: unknown): GarmentDesignModel |
   const fallbackFamily = garmentDesignFamilyFromName(stringValue(record.garmentType) || stringValue(record.garment_type));
   const garmentType = isGarmentDesignModelFamily(nestedFamily)
     ? nestedFamily
-    : catalogModel?.garmentType ?? (fallbackFamily === 'generic' ? null : fallbackFamily);
+    : catalogModel?.garmentType ?? (isGarmentDesignModelFamily(fallbackFamily) ? fallbackFamily : null);
   const modelName = stringValue(nested.modelName)
     || stringValue(nested.model_name)
     || stringValue(record.modelName)

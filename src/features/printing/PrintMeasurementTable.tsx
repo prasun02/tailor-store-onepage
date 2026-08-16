@@ -3,10 +3,11 @@ import { snapshotEntries } from './printModel';
 type PrintMeasurementTableProps = {
   values: Record<string, unknown>;
   title?: string;
+  limit?: number;
 };
 
-export function PrintMeasurementTable({ values, title = 'Measurements' }: PrintMeasurementTableProps) {
-  const entries = snapshotEntries(values);
+export function PrintMeasurementTable({ values, title = 'Measurements', limit }: PrintMeasurementTableProps) {
+  const entries = snapshotEntries(values).slice(0, limit);
 
   return (
     <section className="print-section">

@@ -16,7 +16,12 @@ export function ProductionJobCardPrint({ detail, shop }: ProductionJobCardPrintP
   const brand = withShopBrandDefaults(shop);
 
   return (
-    <section className="print-document production-copy" data-testid="production-copy">
+    <section
+      className="print-document print-sheet print-sheet--a4 production-copy"
+      data-testid="production-copy"
+      data-print-copy="production-job-card"
+      data-a4-page-count="1"
+    >
       <PrintHeader shop={brand} title="Production Copy / Job Card" subtitle="Cutting, stitching and QC sheet" orderNumber={order.order_number} />
 
       <div className="print-section print-meta-grid">

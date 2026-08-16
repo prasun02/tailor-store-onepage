@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Link as LinkIcon,
   Plus,
+  Printer,
   ReceiptText,
   Save,
   Search,
@@ -27,6 +28,8 @@ import {
   type GarmentDesignModel,
 } from '../features/design-models/garmentDesignModels';
 import { DesignSelectionModal } from '../features/design-selection/DesignSelectionModal';
+import { DesignOptionThumbnail } from '../features/design-selection/DesignOptionThumbnail';
+import { designAssetCandidatesForOption } from '../features/design-selection/designAssetResolver';
 import { SelectedDesignSummary as SelectedDesignDetailsSummary } from '../features/design-selection/SelectedDesignSummary';
 import {
   buildGarmentDesignModelSnapshot,
@@ -469,8 +472,8 @@ export function NewOrderPage() {
   }
 
   return (
-    <div className="min-w-0 space-y-3" data-testid="compact-order-workspace">
-      <header className="border border-slate-300 bg-slate-50 px-3 py-2" data-testid="new-order-software-toolbar">
+    <div className="min-w-0 space-y-3" data-testid="compact-order-workspace" data-agreement-stage={step === 5 ? 'true' : undefined}>
+      <header className="no-print border border-slate-300 bg-slate-50 px-3 py-2" data-testid="new-order-software-toolbar">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -589,7 +592,7 @@ export function NewOrderPage() {
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-2 border border-slate-300 bg-slate-50 p-2.5 sm:flex-row sm:items-center sm:justify-between" data-testid="order-action-bar">
+      <div className="no-print flex flex-col gap-2 border border-slate-300 bg-slate-50 p-2.5 sm:flex-row sm:items-center sm:justify-between" data-testid="order-action-bar">
         <button
           type="button"
           disabled={step === 0}
@@ -678,7 +681,10 @@ export function CustomerStep({
   onClearSelected: () => void;
 }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
+      <section className="software-panel" aria-labelledby="find-existing-customer">
+        <h2 id="find-existing-customer" className="software-panel-title">Find Existing Customer</h2>
+        <div className="p-3">
       <label className="relative block max-w-xl">
         <span className="sr-only">Search customers</span>
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -715,14 +721,19 @@ export function CustomerStep({
           </button>
         </div>
       ) : null}
+        </div>
+      </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <TextField label="Customer Name *" placeholder="Enter customer full name" value={customerDraft.name} error={errors.customerName} onChange={(event) => setCustomerDraft((current) => ({ ...current, name: event.target.value }))} />
-        <TextField label="Mobile Number *" inputMode="tel" placeholder="01XXXXXXXXX" value={customerDraft.phone} error={errors.customerPhone} onChange={(event) => setCustomerDraft((current) => ({ ...current, phone: event.target.value }))} />
-        <TextField label="Alternative Mobile Number" inputMode="tel" placeholder="01XXXXXXXXX" value={customerDraft.alternativePhone} onChange={(event) => setCustomerDraft((current) => ({ ...current, alternativePhone: event.target.value }))} />
-        <TextField label="Email Address" type="email" inputMode="email" placeholder="customer@example.com" value={customerDraft.email} error={errors.customerEmail} onChange={(event) => setCustomerDraft((current) => ({ ...current, email: event.target.value }))} />
-        <TextField label="Address" placeholder="House, road, area" value={customerDraft.address} onChange={(event) => setCustomerDraft((current) => ({ ...current, address: event.target.value }))} className="md:col-span-2" />
-      </div>
+      <section className="software-panel" aria-labelledby="customer-details-panel">
+        <h2 id="customer-details-panel" className="software-panel-title">Customer Details</h2>
+        <div className="software-form-grid p-3">
+          <TextField label="Name *" placeholder="Customer full name" value={customerDraft.name} error={errors.customerName} onChange={(event) => setCustomerDraft((current) => ({ ...current, name: event.target.value }))} />
+          <TextField label="Mobile *" inputMode="tel" placeholder="01XXXXXXXXX" value={customerDraft.phone} error={errors.customerPhone} onChange={(event) => setCustomerDraft((current) => ({ ...current, phone: event.target.value }))} />
+          <TextField label="Alternative Mobile" inputMode="tel" placeholder="01XXXXXXXXX" value={customerDraft.alternativePhone} onChange={(event) => setCustomerDraft((current) => ({ ...current, alternativePhone: event.target.value }))} />
+          <TextField label="Email" type="email" inputMode="email" placeholder="customer@example.com" value={customerDraft.email} error={errors.customerEmail} onChange={(event) => setCustomerDraft((current) => ({ ...current, email: event.target.value }))} />
+          <TextField label="Address" placeholder="House, road, area" value={customerDraft.address} onChange={(event) => setCustomerDraft((current) => ({ ...current, address: event.target.value }))} className="md:col-span-2 xl:col-span-3" />
+        </div>
+      </section>
 
       {duplicateCustomer && !selectedCustomer ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
@@ -771,10 +782,10 @@ export function GarmentDesignStep({
     <div className="space-y-4">
       {items.map((item, index) => {
         return (
-          <section key={item.id} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" data-testid="garment-design-item">
+          <section key={item.id} className="software-panel p-3" data-testid="garment-design-item">
+            <h2 className="software-panel-title -mx-3 -mt-3 mb-3">Item Details - Garment Item {index + 1}</h2>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase text-slate-500">Garment Item {index + 1}</p>
                 <div className="mt-3 max-w-md">
                   <SelectBox
                     label="Select Garment Item *"
@@ -828,10 +839,10 @@ export function GarmentDesignModelStep({
         const itemError = errors[`items.${index}.designModel`];
 
         return (
-          <section key={item.id} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" data-testid="garment-design-model-item">
+          <section key={item.id} className="software-panel p-3" data-testid="garment-design-model-item">
+            <h2 className="software-panel-title -mx-3 -mt-3 mb-3">Choose Design Model - Garment Item {index + 1}</h2>
             <div className="mb-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Garment Item {index + 1}</p>
-              <h2 className="mt-1 text-xl font-semibold text-slate-950">Choose {garment?.name ?? 'Garment'} Design Model</h2>
+              <h3 className="text-base font-semibold text-[var(--section-heading)]">{garment?.name ?? 'Garment'} Models</h3>
               <p className="mt-1 text-sm leading-6 text-slate-600">
                 Start with a complete garment design. Its style defaults will open in the next step for customization.
               </p>
@@ -1731,7 +1742,7 @@ function NewMeasurementEditor({
           <p className="mt-1 text-sm font-medium text-slate-700">Profile: {designModel.measurementProfile.replace(/_/g, ' ')}</p>
         ) : null}
         <ul className="mt-2 grid gap-1 text-sm leading-6 text-slate-700">
-          {guidance.notes.map((note) => <li key={note}>? {note}</li>)}
+          {guidance.notes.map((note) => <li key={note}> {note}</li>)}
         </ul>
       </section>
 
@@ -1791,6 +1802,8 @@ function measurementGuidanceForDesignSelection(garmentName: string, snapshot: Re
     if (selectedText.includes('short sleeve') || selectedText.includes('half sleeve')) add('Short sleeve selected: cuff and wrist can stay optional.', ['sleeve_length', 'sleeve_opening']);
     if (selectedText.includes('sleeveless')) add('Sleeveless selected: armhole matters more than cuff or wrist.', ['armhole', 'shoulder']);
     if (selectedText.includes('french cuff')) add('French Cuff selected: check cuff depth and wrist comfort.', ['cuff', 'wrist']);
+    const pocketStyle = displayMeasurementGuideValue(styleValues.pocket_type).toLowerCase();
+    if (pocketStyle && !pocketStyle.includes('no pocket')) add('Pocket selected: confirm pocket position if the measurement profile supports it.', ['pocket_position', 'pocket']);
   } else if (family === 'suit') {
     add('Confirm jacket chest, shoulder, length, waist, and sleeve.', ['jacket_chest', 'chest', 'shoulder', 'jacket_length', 'length', 'waist', 'sleeve_length']);
     add('Suit includes trouser measurements too.', ['trouser_waist', 'pant_length', 'inseam', 'hip', 'thigh', 'bottom']);
@@ -1942,18 +1955,19 @@ export function PaymentDeliveryStep({
 
   return (
     <div className="space-y-5">
-      <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="font-semibold text-slate-950">Garment Pricing & Assignment</h2>
+      <section className="software-panel">
+        <h2 className="software-panel-title">Item Pricing & Assignment</h2>
+        <div className="space-y-3 p-3">
         {values.items.map((item, index) => {
           const garment = garments.find((entry) => entry.id === item.garmentTypeId);
 
           return (
-            <article key={item.id} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <article key={item.id} className="border border-[var(--panel-border)] bg-slate-50 p-3">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                 <h3 className="font-semibold text-slate-950">Item {index + 1}: {garment?.name ?? 'Garment'}</h3>
                 <span className="text-sm font-semibold text-slate-600">Total {formatCurrency(lineTotal(item))}</span>
               </div>
-              <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <div className="software-form-grid mt-3">
                 <TextField label="Quantity *" type="number" inputMode="numeric" placeholder="1" value={item.quantity} error={errors['items.' + index + '.quantity']} onChange={(event) => onUpdateItem(item.id, { quantity: Number(event.target.value) })} />
                 <TextField label="Unit price" type="number" inputMode="decimal" placeholder="2500" value={item.unitPrice} error={errors['items.' + index + '.unitPrice']} onChange={(event) => onUpdateItem(item.id, { unitPrice: Number(event.target.value) })} />
                 <TextField label="Total price" value={formatCurrency(lineTotal(item))} readOnly />
@@ -1971,9 +1985,11 @@ export function PaymentDeliveryStep({
             </article>
           );
         })}
+        </div>
       </section>
-
-      <section className="grid gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-2">
+      <section className="software-panel">
+        <h2 className="software-panel-title">Payment & Delivery</h2>
+        <div className="software-form-grid p-3">
         <TextField label="Order date *" type="date" value={values.orderDate} error={errors.orderDate} onChange={(event) => setValues((current) => ({ ...current, orderDate: event.target.value }))} />
         <TextField label="Trial date" type="date" value={values.trialDate ?? ''} onChange={(event) => setValues((current) => ({ ...current, trialDate: event.target.value }))} />
         <TextField label="Delivery date *" type="date" value={values.deliveryDate ?? ''} error={errors.deliveryDate} onChange={(event) => setValues((current) => ({ ...current, deliveryDate: event.target.value }))} />
@@ -1983,9 +1999,10 @@ export function PaymentDeliveryStep({
         <SelectBox label="Payment method" value={values.paymentMethod} onChange={(value) => setValues((current) => ({ ...current, paymentMethod: value as OrderWizardValues['paymentMethod'] }))} options={paymentMethods.map((method) => ({ value: method, label: paymentMethodText(method) }))} />
         <TextField label="Payment reference" placeholder="Cash memo or transaction reference" value={values.paymentReference ?? ''} onChange={(event) => setValues((current) => ({ ...current, paymentReference: event.target.value }))} />
         <TextAreaField label="General order notes" placeholder="Delivery or customer-level instruction" value={values.notes ?? ''} onChange={(event) => setValues((current) => ({ ...current, notes: event.target.value }))} className="md:col-span-2" />
+        </div>
       </section>
 
-      <div className="grid gap-3 rounded-lg border border-brand-200 bg-brand-50 p-4 sm:grid-cols-5">
+      <div className="grid gap-px border border-[var(--panel-border)] bg-[var(--panel-border)] sm:grid-cols-5">
         <Summary label="Subtotal" value={formatCurrency(subtotalValue)} />
         <Summary label="Discount" value={formatCurrency(values.discountAmount)} />
         <Summary label="Total" value={formatCurrency(totalValue)} />
@@ -2023,166 +2040,238 @@ export function FinalPreviewStep({
   totalValue: number;
   dueValue: number;
 }) {
+  const customerName = customerDraft.name || selectedCustomer?.name || 'Not set';
+  const customerPhone = customerDraft.phone || selectedCustomer?.phone || 'Not set';
+  const customerAddress = customerDraft.address || selectedCustomer?.address || 'Not set';
+
   return (
-    <div className="space-y-5">
-      <article className="mx-auto max-w-5xl rounded-lg border border-slate-300 bg-white p-5 text-slate-950 shadow-sm" data-testid="final-one-page-preview">
-        <header className="flex flex-col gap-4 border-b-2 border-brand-900 pb-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 gap-3">
-            <div className="flex h-12 w-32 items-center justify-center rounded-md border border-brand-900 bg-brand-900 p-1 text-white">
-              <img src={appBrand.logoUrl} alt={appBrand.name} className="max-h-full max-w-full object-contain" />
+    <div className="agreement-preview space-y-3">
+      <div className="agreement-preview-actions no-print flex flex-col gap-2 border border-slate-300 bg-slate-50 p-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">A4 Customer Document</p>
+          <p className="text-sm font-semibold text-slate-900">Review the agreement with the customer before confirming the order.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex min-h-9 items-center justify-center gap-2 rounded-sm bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800"
+        >
+          <Printer aria-hidden="true" className="h-4 w-4" />
+          Print Agreement / Order Sheet
+        </button>
+      </div>
+
+      <article
+        className="agreement-sheet"
+        data-testid="final-a4-agreement"
+        data-a4-page-count="1"
+        aria-label="Customer agreement and order sheet"
+      >
+        <header className="agreement-header">
+          <div className="agreement-brand">
+            <div className="agreement-logo">
+              <img src={appBrand.logoUrl} alt={`${appBrand.name} logo`} />
             </div>
             <div>
-              <h2 className="text-2xl font-semibold text-slate-950">{appBrand.name}</h2>
-              <p className="text-sm font-semibold text-brand-900">{appBrand.subtitle}</p>
-              <p className="mt-1 text-xs leading-5 text-slate-600">Phone: {appBrand.phone}</p>
-              <p className="text-xs leading-5 text-slate-600">Address: {appBrand.address}</p>
+              <h2>{appBrand.name}</h2>
+              <p className="agreement-subtitle">{appBrand.subtitle}</p>
+              <p>{appBrand.phone} · {appBrand.address}</p>
             </div>
           </div>
-          <div className="grid gap-2 text-sm sm:min-w-56">
-            <PreviewLine label="Order No / Token No" value="Will be generated" />
-            <PreviewLine label="Date" value={formatDate(values.orderDate)} />
+          <div className="agreement-title-block">
+            <p className="agreement-kicker">Customer Agreement</p>
+            <h3>Tailoring Order Sheet</h3>
+            <p><strong>Order / Token:</strong> Will be generated</p>
+            <p><strong>Order date:</strong> {formatDate(values.orderDate)}</p>
           </div>
         </header>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          <PreviewSection title="Customer Information">
-            <PreviewGrid>
-              <PreviewLine label="Name" value={customerDraft.name || selectedCustomer?.name || 'Not set'} />
-              <PreviewLine label="Mobile" value={customerDraft.phone || selectedCustomer?.phone || 'Not set'} />
-              <PreviewLine label="Alternative Mobile" value={customerDraft.alternativePhone || selectedCustomer?.alternative_phone || 'Not set'} />
-              <PreviewLine label="Email" value={customerDraft.email || selectedCustomer?.email || 'Not set'} />
-              <PreviewLine label="Address" value={customerDraft.address || selectedCustomer?.address || 'Not set'} wide />
-            </PreviewGrid>
-          </PreviewSection>
+        <div className="agreement-top-grid">
+          <AgreementSection title="Customer Information">
+            <div className="agreement-field-grid">
+              <AgreementField label="Name" value={customerName} />
+              <AgreementField label="Mobile" value={customerPhone} />
+              <AgreementField label="Alternative Mobile" value={customerDraft.alternativePhone || selectedCustomer?.alternative_phone || 'Not set'} />
+              <AgreementField label="Email" value={customerDraft.email || selectedCustomer?.email || 'Not set'} />
+              <AgreementField label="Address" value={customerAddress} wide />
+            </div>
+          </AgreementSection>
 
-          <PreviewSection title="Payment Summary">
-            <PreviewGrid>
-              <PreviewLine label="Subtotal" value={formatCurrency(subtotalValue)} />
-              <PreviewLine label="Discount" value={formatCurrency(values.discountAmount)} />
-              <PreviewLine label="Total" value={formatCurrency(totalValue)} />
-              <PreviewLine label="Advance" value={formatCurrency(values.advanceAmount)} />
-              <PreviewLine label="Due" value={formatCurrency(dueValue)} />
-              <PreviewLine label="Payment method" value={paymentMethodText(values.paymentMethod)} />
-            </PreviewGrid>
-          </PreviewSection>
+          <AgreementSection title="Delivery & Order Terms">
+            <div className="agreement-field-grid">
+              <AgreementField label="Trial date" value={formatDate(values.trialDate)} />
+              <AgreementField label="Delivery date" value={formatDate(values.deliveryDate)} />
+              <AgreementField label="Priority" value={values.priority.replace(/_/g, ' ')} />
+              <AgreementField label="Payment method" value={paymentMethodText(values.paymentMethod)} />
+              <AgreementField label="Payment reference" value={values.paymentReference || 'Not set'} wide />
+            </div>
+          </AgreementSection>
         </div>
 
-        {values.items.map((item, index) => {
-          const garment = garments.find((entry) => entry.id === item.garmentTypeId);
-          const measurementValues = measurementValuesForItem(item, measurements);
-          const designEntries = designSelectionEntriesFromSnapshot(item.designSnapshot);
-          const designModel = designModelFromSnapshot(item.designSnapshot);
-          const fabricReferenceUrl = item.fabricReferenceUrl || null;
+        <section className="agreement-items" aria-labelledby="agreement-garment-information">
+          <h3 id="agreement-garment-information" className="agreement-section-heading">Garment Information & Accepted Specifications</h3>
+          {values.items.map((item, index) => {
+            const garment = garments.find((entry) => entry.id === item.garmentTypeId);
+            const garmentName = garment?.name ?? 'Garment';
+            const measurementValues = measurementValuesForItem(item, measurements);
+            const designEntries = designSelectionEntriesFromSnapshot(item.designSnapshot);
+            const designModel = designModelFromSnapshot(item.designSnapshot);
+            const designImages = agreementDesignOptionEntries(item.designSnapshot, garmentName).slice(0, 6);
+            const fabricReferenceUrl = item.fabricReferenceUrl || null;
 
-          return (
-            <section key={item.id} className="mt-4 rounded-lg border border-slate-200 p-4">
-              <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Garment Information</p>
-                  <h3 className="text-lg font-semibold text-slate-950">Item {index + 1}: {garment?.name ?? 'Garment'}</h3>
+            return (
+              <article key={item.id} className="agreement-item">
+                <div className="agreement-item-heading">
+                  <div>
+                    <p>Item {index + 1}</p>
+                    <h4>{garmentName}</h4>
+                  </div>
+                  <div className="agreement-item-meta">
+                    <span>Qty <strong>{item.quantity}</strong></span>
+                    <span>Delivery <strong>{formatDate(item.itemDeliveryDate || values.deliveryDate)}</strong></span>
+                    <span>Model <strong>{designModel?.modelName ?? 'Custom design'}</strong></span>
+                  </div>
                 </div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">Quantity {item.quantity}</span>
-              </div>
 
-              <div className="mt-3 grid gap-3 text-sm md:grid-cols-3">
-                <PreviewLine label="Garment item" value={garment?.name ?? 'Not selected'} />
-                <PreviewLine label="Design model" value={designModel?.modelName ?? 'Not selected'} />
-                <PreviewLine label="Quantity" value={String(item.quantity)} />
-                <PreviewLine label="Delivery date" value={formatDate(item.itemDeliveryDate || values.deliveryDate)} />
-                <PreviewLine label="Trial date" value={formatDate(values.trialDate)} />
-                <PreviewLine label="Assigned worker" value={item.assignedTo ? 'Assigned' : 'Unassigned'} />
-                <PreviewLine label="Priority" value={values.priority} />
-              </div>
+                <div className="agreement-item-grid">
+                  <AgreementSection title="Design Selection Summary" compact>
+                    {designModel ? <p className="agreement-model-name">Garment Design Model: {designModel.modelName}</p> : null}
+                    {designEntries.length === 0 ? (
+                      <p className="agreement-empty">No design details selected.</p>
+                    ) : (
+                      <dl className="agreement-design-list">
+                        {designEntries.map((entry) => (
+                          <div key={entry.key}>
+                            <dt>{entry.label}</dt>
+                            <dd>{entry.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </AgreementSection>
 
-              <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                <PreviewSection title="Design Selection Summary">
-                  {designModel ? (
-                    <p className="mb-3 rounded-md border border-brand-200 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-900">
-                      Garment Design Model: {designModel.modelName}
-                    </p>
-                  ) : null}
-                  {designEntries.length === 0 ? (
-                    <p className="text-sm text-slate-500">No design details selected.</p>
-                  ) : (
-                    <dl className="grid gap-2 sm:grid-cols-2">
-                      {designEntries.map((entry) => (
-                        <div key={entry.key} className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
-                          <dt className="text-[0.68rem] font-semibold uppercase text-slate-500">{entry.label}</dt>
-                          <dd className="mt-1 text-sm font-semibold text-slate-950">{entry.value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                </PreviewSection>
+                  <AgreementSection title="Measurement Summary" compact>
+                    <PreviewMeasurementTable values={measurementValues} measurementUnit={item.measurementUnit} />
+                  </AgreementSection>
 
-                <PreviewSection title="Measurement Summary">
-                  <PreviewMeasurementTable values={measurementValues} measurementUnit={item.measurementUnit} />
-                </PreviewSection>
-              </div>
+                  <AgreementSection title="Design & Fabric References" compact>
+                    <div className="agreement-reference-grid">
+                      {designModel ? <GarmentDesignModelVisual model={designModel} className="agreement-model-image" /> : null}
+                      <ThumbnailImage src={fabricReferenceUrl} className="agreement-fabric-image" emptyText="Fabric skipped" />
+                    </div>
+                    {designImages.length > 0 ? (
+                      <div className="agreement-design-images" aria-label="Selected design option images">
+                        {designImages.map((entry) => (
+                          <DesignOptionThumbnail
+                            key={entry.key}
+                            imageUrl={entry.imageCandidates[0]}
+                            fallbackImageUrls={entry.imageCandidates.slice(1)}
+                            fallbackSvgIconKey={entry.fallbackSvgIconKey}
+                            svgIconKey={entry.svgIconKey}
+                            label={entry.optionName}
+                            fallbackLabel={`${entry.categoryName}: ${entry.optionName}`}
+                            className="agreement-design-thumb"
+                          />
+                        ))}
+                      </div>
+                    ) : <p className="agreement-empty">No selected option images.</p>}
+                  </AgreementSection>
+                </div>
 
-              <div className="mt-4 grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
-                <PreviewSection title="Fabric Reference">
-                  <ThumbnailImage src={fabricReferenceUrl} className="h-24 w-full rounded-lg border border-slate-200" emptyText="Skipped" />
-                  <p className="mt-2 text-sm font-semibold text-slate-700">{fabricReferenceUrl ? 'Fabric reference added' : 'Fabric reference skipped'}</p>
-                </PreviewSection>
+                {item.specialInstructions ? (
+                  <p className="agreement-instruction"><strong>Special instruction:</strong> {item.specialInstructions}</p>
+                ) : null}
+              </article>
+            );
+          })}
+        </section>
 
-                <PreviewSection title="Estimated Visual Preview">
-                  {designModel ? (
-                    <GarmentDesignModelVisual model={designModel} className="mb-3 h-80 rounded-lg border border-slate-200" large />
-                  ) : null}
-                  <GarmentDesignPreview
-                    garmentName={garment?.name ?? 'Garment'}
-                    designSnapshot={recordFromUnknown(item.designSnapshot)}
-                    measurementValues={measurementValues}
-                    measurementUnit={item.measurementUnit}
-                    fabricReferenceUrl={fabricReferenceUrl}
-                    compact
-                  />
-                </PreviewSection>
-              </div>
-
-              {item.specialInstructions ? (
-                <p className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{item.specialInstructions}</p>
-              ) : null}
-            </section>
-          );
-        })}
-
-        <footer className="mt-6 border-t border-slate-300 pt-6">
-          <div className="grid gap-6 sm:grid-cols-3">
-            <SignatureLine label="Customer signature" />
-            <SignatureLine label="Stylist/Staff signature" />
-            <SignatureLine label="Owner/Manager signature" />
+        <section className="agreement-payment" aria-labelledby="agreement-payment-summary">
+          <h3 id="agreement-payment-summary" className="agreement-section-heading">Payment Summary</h3>
+          <div className="agreement-payment-grid">
+            <AgreementField label="Subtotal" value={formatCurrency(subtotalValue)} />
+            <AgreementField label="Discount" value={formatCurrency(values.discountAmount)} />
+            <AgreementField label="Total" value={formatCurrency(totalValue)} />
+            <AgreementField label="Advance" value={formatCurrency(values.advanceAmount)} />
+            <AgreementField label="Due" value={formatCurrency(dueValue)} emphasis />
           </div>
-          <p className="mt-6 text-center text-sm font-semibold text-brand-900">Thank you for choosing {appBrand.name}</p>
+        </section>
+
+        {values.notes ? <p className="agreement-order-notes"><strong>Order notes:</strong> {values.notes}</p> : null}
+
+        <footer className="agreement-footer">
+          <p className="agreement-acceptance">The customer and store accept the measurements, design selections, references, prices, and delivery dates recorded on this sheet.</p>
+          <div className="agreement-signatures">
+            <SignatureLine label="Customer signature" />
+            <SignatureLine label="Stylist / Staff signature" />
+            <SignatureLine label="Owner / Manager signature" />
+          </div>
+          <p className="agreement-thanks">Thank you for choosing {appBrand.name}</p>
         </footer>
       </article>
     </div>
   );
 }
 
-function PreviewSection({ title, children }: { title: string; children: ReactNode }) {
+type AgreementDesignOptionEntry = {
+  key: string;
+  categoryName: string;
+  optionName: string;
+  fallbackSvgIconKey?: string | null;
+  svgIconKey?: string | null;
+  imageCandidates: string[];
+};
+
+function agreementDesignOptionEntries(snapshot: unknown, garmentName: string): AgreementDesignOptionEntry[] {
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return [];
+  const categories = (snapshot as { categories?: unknown }).categories;
+  if (!Array.isArray(categories)) return [];
+  const garmentType = garmentDesignFamilyFromName(garmentName);
+
+  return categories.flatMap((category, categoryIndex) => {
+    if (!category || typeof category !== 'object' || Array.isArray(category)) return [];
+    const categoryRecord = category as Record<string, unknown>;
+    const categoryKey = typeof categoryRecord.categoryKey === 'string' ? categoryRecord.categoryKey : `category_${categoryIndex}`;
+    const categoryName = typeof categoryRecord.categoryName === 'string' ? categoryRecord.categoryName : 'Design detail';
+    const selectedOptions = Array.isArray(categoryRecord.selectedOptions) ? categoryRecord.selectedOptions : [];
+
+    return selectedOptions.flatMap((option, optionIndex) => {
+      if (!option || typeof option !== 'object' || Array.isArray(option)) return [];
+      const optionRecord = option as Record<string, unknown>;
+      const optionKey = typeof optionRecord.optionKey === 'string' ? optionRecord.optionKey : `option_${optionIndex}`;
+      const optionName = typeof optionRecord.optionName === 'string' ? optionRecord.optionName : 'Selected option';
+      const preferredPaths = [optionRecord.thumbnailImage, optionRecord.previewImage, optionRecord.imageUrl]
+        .map((value) => typeof value === 'string' ? value : null);
+
+      return [{
+        key: `${categoryKey}:${optionKey}`,
+        categoryName,
+        optionName,
+        fallbackSvgIconKey: typeof optionRecord.fallbackSvgIconKey === 'string' ? optionRecord.fallbackSvgIconKey : null,
+        svgIconKey: typeof optionRecord.svgIconKey === 'string' ? optionRecord.svgIconKey : null,
+        imageCandidates: designAssetCandidatesForOption({ garmentType, categoryKey, optionKey, preferredPaths }),
+      }];
+    });
+  });
+}
+
+function AgreementSection({ title, compact = false, children }: { title: string; compact?: boolean; children: ReactNode }) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-3">
-      <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-600">{title}</h4>
+    <section className={cn('agreement-section', compact ? 'agreement-section--compact' : null)}>
+      <h4>{title}</h4>
       {children}
     </section>
   );
 }
 
-function PreviewGrid({ children }: { children: ReactNode }) {
-  return <div className="grid gap-2 sm:grid-cols-2">{children}</div>;
-}
-
-function PreviewLine({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
+function AgreementField({ label, value, wide = false, emphasis = false }: { label: string; value: string; wide?: boolean; emphasis?: boolean }) {
   return (
-    <div className={cn('rounded-md border border-slate-200 bg-slate-50 px-3 py-2', wide ? 'sm:col-span-2' : null)}>
-      <dt className="text-[0.68rem] font-semibold uppercase text-slate-500">{label}</dt>
-      <dd className="mt-1 break-words text-sm font-semibold text-slate-950">{value}</dd>
+    <div className={cn('agreement-field', wide ? 'agreement-field--wide' : null, emphasis ? 'agreement-field--emphasis' : null)}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </div>
   );
 }
-
 export function PreviewMeasurementTable({
   values,
   measurementUnit,
@@ -2228,13 +2317,13 @@ function SelectBox({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="block space-y-2">
-      <span className="text-sm font-medium text-slate-700">{label}</span>
+    <label className="group block space-y-1">
+      <span className="flex min-h-6 items-center border-l-2 border-brand-600 bg-slate-50 px-2 text-[0.7rem] font-semibold uppercase tracking-[0.03em] text-slate-700">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className={cn(
-          'min-h-12 w-full rounded-lg border border-brand-200 bg-white px-3 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100',
+          'min-h-9 w-full rounded-sm border border-slate-400 bg-white px-2.5 text-sm outline-none transition hover:border-slate-500 focus:border-brand-700 focus:ring-1 focus:ring-brand-200',
           error ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : null,
         )}
       >

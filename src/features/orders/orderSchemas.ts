@@ -113,6 +113,7 @@ export type PaymentState = (typeof paymentStates)[number];
 
 export type OrderListFilters = {
   search?: string;
+  orderDate?: string;
   deliveryDate?: string;
   status?: OrderStatus | '';
   productionStatus?: ProductionStatus | '';

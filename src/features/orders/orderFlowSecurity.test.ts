@@ -8,6 +8,8 @@ describe('tailor order flow migration safeguards', () => {
   const migrationSql = readFileSync(join(process.cwd(), 'supabase/migrations/0005_tailor_order_flow_improvements.sql'), 'utf8');
   const designMigrationSql = readFileSync(join(process.cwd(), 'supabase/migrations/0006_design_preview_flow.sql'), 'utf8');
   const dashboardRepairMigrationSql = readFileSync(join(process.cwd(), 'supabase/migrations/0009_tailor_dashboard_metrics_rpc.sql'), 'utf8');
+  const dashboardSchemaCacheRepairSql = readFileSync(join(process.cwd(), 'supabase/migrations/0015_create_tailor_dashboard_metrics_rpc.sql'), 'utf8');
+  const dashboardVerificationSql = readFileSync(join(process.cwd(), 'supabase/verification/verify_tailor_dashboard_metrics_rpc.sql'), 'utf8');
   const measurementSnapshotMigrationSql = readFileSync(join(process.cwd(), 'supabase/migrations/0013_measurement_snapshot_units.sql'), 'utf8');
 
   it('confirms delivery through a security definer function with due-balance checks', () => {
@@ -40,6 +42,27 @@ describe('tailor order flow migration safeguards', () => {
     expect(measurementSnapshotMigrationSql).toContain('before insert on public.order_items');
     expect(measurementSnapshotMigrationSql).toContain('Measurement set does not belong to this order customer and garment.');
     expect(measurementSnapshotMigrationSql).toContain('revoke all on function public.set_order_item_measurement_snapshot() from authenticated');
+  });
+  it('recreates the exact PostgREST dashboard signature and refreshes the schema cache', () => {
+    expect(dashboardSchemaCacheRepairSql).toContain('drop function if exists public.get_tailor_dashboard_metrics(uuid)');
+    expect(dashboardSchemaCacheRepairSql).toContain('create or replace function public.get_tailor_dashboard_metrics(target_shop_id uuid)');
+    expect(dashboardSchemaCacheRepairSql).toContain('security definer');
+    expect(dashboardSchemaCacheRepairSql).toContain('set search_path = public');
+    expect(dashboardSchemaCacheRepairSql).toContain('auth.uid() is null');
+    expect(dashboardSchemaCacheRepairSql).toContain('public.is_active_shop_member(target_shop_id, auth.uid())');
+    expect(dashboardSchemaCacheRepairSql).toContain("'total_orders'");
+    expect(dashboardSchemaCacheRepairSql).toContain("'pending_orders'");
+    expect(dashboardSchemaCacheRepairSql).toContain("'ready_not_delivered'");
+    expect(dashboardSchemaCacheRepairSql).toContain("'due_payment_orders'");
+    expect(dashboardSchemaCacheRepairSql).toContain("'today_delivery'");
+    expect(dashboardSchemaCacheRepairSql).toContain("'upcoming_delivery'");
+    expect(dashboardSchemaCacheRepairSql).toContain("'production_active'");
+    expect(dashboardSchemaCacheRepairSql).toContain("'completed_this_month'");
+    expect(dashboardSchemaCacheRepairSql).toContain("'monthly_sales_amount'");
+    expect(dashboardSchemaCacheRepairSql).toContain('grant execute on function public.get_tailor_dashboard_metrics(uuid) to authenticated');
+    expect(dashboardSchemaCacheRepairSql).toContain("notify pgrst, 'reload schema'");
+    expect(dashboardVerificationSql).toContain('pg_get_function_identity_arguments(p.oid)');
+    expect(dashboardVerificationSql).toContain("p.proname = 'get_tailor_dashboard_metrics'");
   });
   it('adds design preview tables with RLS and secure order snapshot validation', () => {
     expect(designMigrationSql).toContain('create table public.garment_designs');

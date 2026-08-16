@@ -1,7 +1,7 @@
 import { builtInDesignCatalog } from '../design-selection/designCatalog';
 import type { BuiltInGarmentDesignFamily, DesignSelectionState } from '../design-selection/designSelectionTypes';
 
-export type GarmentDesignModelFamily = Exclude<BuiltInGarmentDesignFamily, 'generic'>;
+export type GarmentDesignModelFamily = Exclude<BuiltInGarmentDesignFamily, 'generic' | 'waistcoat'>;
 
 export type GarmentDesignModel = {
   modelKey: string;
@@ -210,7 +210,7 @@ export const builtInGarmentDesignModels: Record<GarmentDesignModelFamily, Garmen
 };
 
 export function getGarmentDesignModels(family: BuiltInGarmentDesignFamily): GarmentDesignModel[] {
-  if (family === 'generic') return [];
+  if (family === 'generic' || family === 'waistcoat') return [];
   return builtInGarmentDesignModels[family].filter((entry) => entry.isActive).sort((left, right) => left.sortOrder - right.sortOrder);
 }
 

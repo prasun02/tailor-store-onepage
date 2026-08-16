@@ -20,7 +20,7 @@ export function AuthenticatedLayout() {
 
   return (
     <div data-software-shell className="min-h-screen min-w-0 bg-[var(--app-bg)] text-slate-950 lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-screen min-w-0 flex-col border-r border-slate-700 bg-[var(--sidebar-bg)] px-2 py-2.5 text-white lg:flex">
+      <aside className="no-print sticky top-0 hidden h-screen min-w-0 flex-col border-r border-slate-700 bg-[var(--sidebar-bg)] px-2 py-2.5 text-white lg:flex">
         <BrandLockup brand={shellBrand} />
         <nav className="mt-2 flex-1 space-y-0.5 overflow-y-auto pb-2" aria-label="Main navigation">
           {navigationItems.map((item) => (
@@ -92,7 +92,7 @@ export function AuthenticatedLayout() {
       </div>
 
       {isMobileNavOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Mobile navigation">
+        <div className="no-print fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Mobile navigation">
           <button type="button" className="absolute inset-0 bg-slate-950/55" aria-label="Close navigation" onClick={() => setIsMobileNavOpen(false)} />
           <aside className="relative flex h-full w-[min(17rem,88vw)] flex-col border-r border-slate-700 bg-[var(--sidebar-bg)] px-3 py-3 text-white">
             <div className="flex items-start justify-between gap-3">

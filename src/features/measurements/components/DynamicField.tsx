@@ -47,8 +47,8 @@ export function DynamicField({
   const normalizedOptions = normalizeDynamicOptions(options);
 
   return (
-    <label className="block space-y-1.5" htmlFor={id}>
-      <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-700">
+    <label className="group block space-y-1" htmlFor={id}>
+      <span className="flex min-h-6 flex-wrap items-center gap-1.5 border-l-2 border-brand-600 bg-slate-50 px-2 text-[0.7rem] font-semibold uppercase tracking-[0.03em] text-slate-700">
         {labelText}
         {required ? <span className="border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[0.68rem] text-brand-800">Required</span> : null}
         {unitLabel ? <span className="border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-[0.68rem] font-semibold text-slate-600">{unitLabel}</span> : null}
@@ -66,7 +66,7 @@ export function DynamicField({
         onChange={onChange}
       />
       {helpText ? <span className="block text-xs leading-5 text-slate-500">{helpText}</span> : null}
-      {error ? <span className="block text-sm font-medium text-red-600">{error}</span> : null}
+      {error ? <span className="block text-xs font-semibold text-red-700" role="alert">{error}</span> : null}
     </label>
   );
 }
@@ -85,8 +85,8 @@ function DynamicControl({
 }: Omit<DynamicFieldProps, 'label' | 'labelBn' | 'required' | 'unitLabel' | 'helpText'>) {
   const normalizedOptions = normalizeDynamicOptions(options);
   const baseClass = cn(
-    'min-h-10 w-full rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:ring-1 focus:ring-brand-100',
-    error ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : null,
+    'min-h-9 w-full rounded-sm border border-slate-400 bg-white px-2.5 py-1.5 text-sm text-slate-950 outline-none transition placeholder:text-[0.78rem] placeholder:text-slate-400 hover:border-slate-500 focus:border-brand-700 focus:ring-1 focus:ring-brand-200',
+    error ? 'border-red-500 bg-red-50/30 focus:border-red-600 focus:ring-red-100' : null,
   );
 
   if (type === 'number') {

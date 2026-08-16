@@ -364,7 +364,7 @@ describe('New order style, measurement, and fabric flow', () => {
     expect(screen.getByRole('button', { name: /^continue$/i })).toBeInTheDocument();
   });
 
-  it('renders final preview as customer, order, garment, and payment sections', () => {
+  it('renders the final preview as a one-page A4 customer agreement with printable business sections', () => {
     const values = {
       ...emptyOrderWizardValues(),
       orderDate: '2026-07-08',
@@ -389,16 +389,23 @@ describe('New order style, measurement, and fabric flow', () => {
       />,
     );
 
+    expect(screen.getByTestId('final-a4-agreement')).toHaveAttribute('data-a4-page-count', '1');
+    expect(screen.getByRole('button', { name: /print agreement \/ order sheet/i })).toBeInTheDocument();
     expect(screen.getByText('Faabrico')).toBeInTheDocument();
     expect(screen.getByText('Bespoke Tailoring Order & Production Desk')).toBeInTheDocument();
+    expect(screen.getByText('Customer Agreement')).toBeInTheDocument();
+    expect(screen.getByText('Tailoring Order Sheet')).toBeInTheDocument();
     expect(screen.getByText('Customer Information')).toBeInTheDocument();
-    expect(screen.getByText('Garment Information')).toBeInTheDocument();
+    expect(screen.getByText('Garment Information & Accepted Specifications')).toBeInTheDocument();
     expect(screen.getByText('Design Selection Summary')).toBeInTheDocument();
     expect(screen.getByText('Measurement Summary')).toBeInTheDocument();
-    expect(screen.getByText('Fabric Reference')).toBeInTheDocument();
-    expect(screen.getByText('Estimated Visual Preview')).toBeInTheDocument();
+    expect(screen.getByText('Design & Fabric References')).toBeInTheDocument();
+    expect(screen.queryByText('Estimated Visual Preview')).not.toBeInTheDocument();
     expect(screen.getByText('Payment Summary')).toBeInTheDocument();
-    expect(screen.getByText('Will be generated')).toBeInTheDocument();
+    expect(screen.getByText(/Will be generated/)).toBeInTheDocument();
+    expect(screen.getByText('Customer signature')).toBeInTheDocument();
+    expect(screen.getByText('Stylist / Staff signature')).toBeInTheDocument();
+    expect(screen.getByText('Owner / Manager signature')).toBeInTheDocument();
     expect(screen.getAllByText('Spread Collar').length).toBeGreaterThan(0);
     expect(screen.getByText('Use white buttons')).toBeInTheDocument();
     expect(screen.queryByText('[object Object]')).not.toBeInTheDocument();

@@ -1,17 +1,26 @@
 import { Check, Circle, Eye } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { designAssetCandidatesForOption } from './designAssetResolver';
 import { DesignOptionThumbnail } from './DesignOptionThumbnail';
 import type { DesignSelectionType, GarmentDesignOption } from './designSelectionTypes';
 
 type DesignOptionCardProps = {
   option: GarmentDesignOption;
+  categoryName?: string;
   selected: boolean;
   selectionType: DesignSelectionType;
   onSelect: (option: GarmentDesignOption) => void;
   onPreview: (option: GarmentDesignOption) => void;
 };
 
-export function DesignOptionCard({ option, selected, selectionType, onSelect, onPreview }: DesignOptionCardProps) {
+export function DesignOptionCard({ option, categoryName, selected, selectionType, onSelect, onPreview }: DesignOptionCardProps) {
+  const imageCandidates = designAssetCandidatesForOption({
+    garmentType: option.garmentType,
+    categoryKey: option.categoryKey,
+    optionKey: option.optionKey,
+    preferredPaths: [option.thumbnailImage, option.previewImage, option.imageUrl],
+  });
+
   return (
     <article
       className={cn(
@@ -30,9 +39,10 @@ export function DesignOptionCard({ option, selected, selectionType, onSelect, on
         <DesignOptionThumbnail
           fallbackSvgIconKey={option.fallbackSvgIconKey}
           svgIconKey={option.svgIconKey}
-          imageUrl={option.thumbnailImage}
-          fallbackImageUrls={[option.previewImage, option.imageUrl]}
+          imageUrl={imageCandidates[0]}
+          fallbackImageUrls={imageCandidates.slice(1)}
           label={option.optionName}
+          fallbackLabel={`${categoryName ?? 'Design option'}: ${option.optionName}`}
           selected={selected}
           className="h-20 min-h-20 rounded border-slate-200 sm:h-20 sm:min-h-20"
         />

@@ -8,6 +8,7 @@ export const orderKeys = {
   members: (shopId: string) => [...orderKeys.all, shopId, 'members'] as const,
   dashboard: (shopId: string) => [...orderKeys.all, shopId, 'dashboard'] as const,
   dashboardWorklists: (shopId: string) => [...orderKeys.all, shopId, 'dashboard-worklists'] as const,
+  dashboardDetail: (shopId: string, detail: string) => [...orderKeys.all, shopId, 'dashboard-detail', detail] as const,
   production: (shopId: string, filters: unknown) => [...orderKeys.all, shopId, 'production', filters] as const,
   deliveries: (shopId: string) => [...orderKeys.all, shopId, 'deliveries'] as const,
   due: (shopId: string, search: string) => [...orderKeys.all, shopId, 'due', search] as const,

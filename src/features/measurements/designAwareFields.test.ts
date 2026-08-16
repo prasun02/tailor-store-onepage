@@ -34,6 +34,22 @@ describe('design-aware measurement fields', () => {
     ]);
   });
 
+  it('keeps cuff and wrist visible when the final style uses a French cuff', () => {
+    const snapshot = {
+      categories: [
+        { categoryKey: 'sleeve_type', categoryName: 'Sleeve Type', selectedOptions: [{ optionName: 'Short Sleeve' }] },
+        { categoryKey: 'cuff_type', categoryName: 'Cuff Type', selectedOptions: [{ optionName: 'French Cuff' }] },
+      ],
+    };
+
+    expect(relevantMeasurementFields(shirtFields, snapshot).map((entry) => entry.field_key)).toEqual([
+      'sleeve_length',
+      'wrist',
+      'cuff',
+      'chest',
+    ]);
+  });
+
   it('separates suit jacket and trouser measurements', () => {
     const sections = measurementSectionsForGarment('Suit', [
       field('jacket_chest', 'Jacket Chest'),

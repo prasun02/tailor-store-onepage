@@ -3,6 +3,7 @@ import {
   Banknote,
   ClipboardList,
   Gauge,
+  Home,
   PackageCheck,
   Search,
   Scissors,
@@ -14,6 +15,7 @@ import type { ShopRole } from '../types/database';
 import {
   BUSINESS_MANAGEMENT_ROLES,
   DASHBOARD_ROLES,
+  HOME_ROLES,
   ORDER_ENTRY_ROLES,
   PAYMENT_ROLES,
   PRODUCTION_ROLES,
@@ -31,6 +33,7 @@ export type NavigationItem = {
 };
 
 export const appNavigation: NavigationItem[] = [
+  { to: '/home', label: 'Home', icon: Home, allowedRoles: HOME_ROLES },
   { to: '/orders/new', label: 'New Order', icon: Scissors, allowedRoles: ORDER_ENTRY_ROLES },
   { to: '/token-search', label: 'Search / Delivery', icon: Search, allowedRoles: SEARCH_DELIVERY_ROLES },
   { to: '/orders', label: 'Orders', icon: ClipboardList, allowedRoles: BUSINESS_MANAGEMENT_ROLES },

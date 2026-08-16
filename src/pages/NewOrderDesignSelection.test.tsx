@@ -11,6 +11,8 @@ const garments: GarmentType[] = [
   garment('garment-shirt', 'Shirt', 'SHIRT', 2),
   garment('garment-pant', 'Pant', 'PANT', 3),
   garment('garment-panjabi', 'Panjabi', 'PANJABI', 4),
+  garment('garment-waistcoat', 'Waistcoat', 'WAISTCOAT', 5),
+  garment('garment-pajama', 'Pajama', 'PAJAMA', 6),
 ];
 
 
@@ -94,6 +96,8 @@ describe('DesignSelectionStep', () => {
     ['garment-shirt', /customize design details/i, ['Collar Type', 'Cuff Type', 'Placket Style', 'Contrast Options', 'Additional Details'], ['Waistband Style', 'Lapel Design']],
     ['garment-pant', /customize design details/i, ['Front Style', 'Waistband Style', 'Fly Type'], ['Collar Type', 'Lapel Design']],
     ['garment-panjabi', /customize design details/i, ['Collar Type', 'Placket Style', 'Embroidery / Detailing'], ['Trouser Front', 'Jacket Pocket']],
+    ['garment-waistcoat', /customize design details/i, ['Neckline Style', 'Front Opening', 'Back Style'], ['Trouser Front', 'Collar Type']],
+    ['garment-pajama', /customize design details/i, ['Front Style', 'Waistband Style', 'Bottom Opening / Cuff'], ['Lapel Design', 'Collar Type']],
   ])('shows only the selected garment family categories for %s', async (garmentTypeId, dialogName, expectedCategories, excludedCategories) => {
     const { dialog } = await openDesignSheet(garmentTypeId);
     const sheet = within(dialog);

@@ -1,4 +1,4 @@
-﻿import { addDays, format } from 'date-fns';
+import { addDays, format } from 'date-fns';
 import type { Json, PaymentMethod, ProductionStatus, ShopRole } from '../../types/database';
 import { getSupabaseClient } from '../../services/supabaseClient';
 import { buildCustomerSearchOrFilter } from '../customers/customerService';
@@ -67,20 +67,32 @@ export type OrderWizardContext = {
 };
 
 export type DashboardMetrics = {
+  totalOrders: number;
   newOrdersToday: number;
-  deliveryToday: number;
-  deliveryTomorrow: number;
+  pendingOrders: number;
+  readyNotDelivered: number;
+  duePaymentOrders: number;
   overdueOrders: number;
-  readyForDelivery: number;
-  itemsInCutting: number;
-  itemsInStitching: number;
-  itemsInFinishing: number;
+  todayDelivery: number;
+  upcomingDelivery: number;
+  productionActive: number;
+  completedThisMonth: number;
   totalDueAmount: number;
-  salesThisMonth: number;
-  ordersThisMonth: number;
+  monthlySalesAmount: number;
   customerCount: number;
-  productionActiveCount: number;
 };
+
+export type DashboardDetailKey =
+  | 'new-orders'
+  | 'today-delivery'
+  | 'ready-not-delivered'
+  | 'overdue-orders'
+  | 'due-payments'
+  | 'production-active';
+
+export type DashboardDetailResult =
+  | { kind: 'orders'; items: OrderListItem[] }
+  | { kind: 'production'; items: ProductionItem[] };
 
 export type ProductionItem = OrderItemRow & {
   order: Pick<OrderRow, 'id' | 'order_number' | 'order_date' | 'delivery_date' | 'overall_status' | 'total_amount'> | null;
@@ -296,19 +308,19 @@ export async function getTailorDashboardMetrics(shopId: string): Promise<Dashboa
   const metrics = jsonObject(data as Json);
 
   return {
-    newOrdersToday: toNumber(metrics.new_orders_today ?? metrics.orders_today),
-    deliveryToday: toNumber(metrics.delivery_today ?? metrics.deliveries_today),
-    deliveryTomorrow: toNumber(metrics.delivery_tomorrow ?? metrics.deliveries_tomorrow),
+    totalOrders: toNumber(metrics.total_orders),
+    newOrdersToday: toNumber(metrics.new_orders_today),
+    pendingOrders: toNumber(metrics.pending_orders),
+    readyNotDelivered: toNumber(metrics.ready_not_delivered),
+    duePaymentOrders: toNumber(metrics.due_payment_orders),
     overdueOrders: toNumber(metrics.overdue_orders),
-    readyForDelivery: toNumber(metrics.ready_for_delivery),
-    itemsInCutting: toNumber(metrics.items_in_cutting ?? metrics.cutting_count),
-    itemsInStitching: toNumber(metrics.items_in_stitching ?? metrics.stitching_count),
-    itemsInFinishing: toNumber(metrics.items_in_finishing ?? metrics.finishing_count),
+    todayDelivery: toNumber(metrics.today_delivery),
+    upcomingDelivery: toNumber(metrics.upcoming_delivery),
+    productionActive: toNumber(metrics.production_active),
+    completedThisMonth: toNumber(metrics.completed_this_month),
     totalDueAmount: toNumber(metrics.total_due_amount),
-    salesThisMonth: toNumber(metrics.sales_this_month ?? metrics.monthly_sales),
-    ordersThisMonth: toNumber(metrics.orders_this_month ?? metrics.monthly_order_count),
+    monthlySalesAmount: toNumber(metrics.monthly_sales_amount),
     customerCount: toNumber(metrics.customer_count),
-    productionActiveCount: toNumber(metrics.production_active_count),
   };
 }
 
@@ -331,6 +343,10 @@ export async function listOrders(shopId: string, filters: OrderListFilters = {})
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .range(from, to);
+
+  if (filters.orderDate) {
+    query = query.eq('order_date', filters.orderDate);
+  }
 
   if (filters.deliveryDate) {
     query = query.eq('delivery_date', filters.deliveryDate);
@@ -494,6 +510,48 @@ export async function listDashboardWorklists(shopId: string): Promise<DashboardW
     recentOrders: recentOrders.orders,
     dueOrders: dueOrders.slice(0, 5),
   };
+}
+
+export async function listDashboardDetail(shopId: string, detail: DashboardDetailKey): Promise<DashboardDetailResult> {
+  const today = format(new Date(), 'yyyy-MM-dd');
+
+  if (detail === 'new-orders') {
+    const result = await listOrders(shopId, { orderDate: today, page: 1, pageSize: 12 });
+    return { kind: 'orders', items: result.orders };
+  }
+
+  if (detail === 'overdue-orders') {
+    const result = await listOrders(shopId, { overdueOnly: true, page: 1, pageSize: 12 });
+    return { kind: 'orders', items: result.orders };
+  }
+
+  if (detail === 'due-payments') {
+    return { kind: 'orders', items: (await listDueOrders(shopId, '', 50)).slice(0, 12) };
+  }
+
+  if (detail === 'ready-not-delivered') {
+    return { kind: 'production', items: await listProductionItems(shopId, { statuses: ['ready'], limit: 12 }) };
+  }
+
+  const productionStatuses: ProductionStatus[] = [
+    'order_received',
+    'measurement_confirmed',
+    'cutting',
+    'stitching',
+    'finishing',
+    'ironing',
+    'quality_check',
+  ];
+
+  if (detail === 'production-active') {
+    return { kind: 'production', items: await listProductionItems(shopId, { statuses: productionStatuses, limit: 12 }) };
+  }
+
+  const deliveries = await listProductionItems(shopId, {
+    statuses: [...productionStatuses, 'ready'],
+    limit: 200,
+  });
+  return { kind: 'production', items: deliveries.filter((item) => item.dueDate === today).slice(0, 12) };
 }
 
 export async function getOrderDetail(shopId: string, orderId: string): Promise<OrderDetail> {

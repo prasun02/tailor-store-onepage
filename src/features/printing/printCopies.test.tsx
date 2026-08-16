@@ -124,23 +124,29 @@ const detail: OrderDetail = {
 };
 
 describe('print copies', () => {
-  it('renders a customer copy with branding, payment summary, and no full measurements or style details', () => {
+  it('renders a one-page A4 customer agreement with customer, design, measurements, payment, delivery, and signatures', () => {
     render(<CustomerTokenPrint detail={detail} shop={shop} />);
 
     expect(screen.getByTestId('customer-token-copy')).toBeInTheDocument();
+    expect(screen.getByTestId('customer-token-copy')).toHaveAttribute('data-a4-page-count', '1');
+    expect(screen.getByText('Customer Agreement / Order Sheet')).toBeInTheDocument();
+    expect(screen.getByText('Garment, Design & Measurement Agreement')).toBeInTheDocument();
+    expect(screen.getByText('Delivery Agreement')).toBeInTheDocument();
+    expect(screen.getByText('Customer Signature')).toBeInTheDocument();
+    expect(screen.getByText('Staff Signature')).toBeInTheDocument();
+    expect(screen.getByText('Owner / Manager Signature')).toBeInTheDocument();
     expect(screen.getByText('Faabrico')).toBeInTheDocument();
     expect(screen.getByAltText('Faabrico logo')).toBeInTheDocument();
     expect(screen.getByText('ORD-202607-00001')).toBeInTheDocument();
     expect(screen.getByText('Nila Akter')).toBeInTheDocument();
-    expect(screen.getByText('12 Jul 2026')).toBeInTheDocument();
+    expect(screen.getAllByText('12 Jul 2026').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('Total Amount')).toBeInTheDocument();
     expect(screen.getByText('Advance Paid')).toBeInTheDocument();
     expect(screen.getByText('Due Amount')).toBeInTheDocument();
-    expect(screen.queryByText('Chest')).not.toBeInTheDocument();
+    expect(screen.getByText('Chest: 44 in · Length: 29 in · Waist: 34 in')).toBeInTheDocument();
     expect(screen.getByText(/Classic Formal Shirt: Spread Collar/)).toBeInTheDocument();
-    expect(screen.queryByText('Chest')).not.toBeInTheDocument();
     expect(screen.queryByText('Full sleeve')).not.toBeInTheDocument();
-    expect(screen.queryByText('Use white buttons')).not.toBeInTheDocument();
+    expect(screen.getByText(/Instruction: Use white buttons/)).toBeInTheDocument();
     expect(document.body.textContent ?? '').not.toMatch(/\[object Object\]|preview_image_url|fabric_reference_url/);
   });
 
@@ -148,6 +154,7 @@ describe('print copies', () => {
     render(<ProductionJobCardPrint detail={detail} shop={shop} />);
 
     expect(screen.getByTestId('production-copy')).toBeInTheDocument();
+    expect(screen.getByTestId('production-copy')).toHaveAttribute('data-a4-page-count', '1');
     expect(screen.getByText('Faabrico')).toBeInTheDocument();
     expect(screen.getByText('+880 1714-793555')).toBeInTheDocument();
     expect(screen.getByText('5th Floor, Lake Manor, House 9 Rd 35, Gulshan 2, Dhaka')).toBeInTheDocument();
@@ -175,6 +182,7 @@ describe('print copies', () => {
     render(<StoreOwnerCopyPrint detail={detail} shop={shop} printedBy="owner@example.com" printedAt={new Date('2026-07-11T08:00:00.000Z')} />);
 
     expect(screen.getByTestId('store-copy')).toBeInTheDocument();
+    expect(screen.getByTestId('store-copy')).toHaveAttribute('data-a4-page-count', '1');
     expect(screen.getByText('Faabrico')).toBeInTheDocument();
     expect(screen.getByText('+880 1714-793555')).toBeInTheDocument();
     expect(screen.getByText('5th Floor, Lake Manor, House 9 Rd 35, Gulshan 2, Dhaka')).toBeInTheDocument();
@@ -212,11 +220,16 @@ describe('print copies', () => {
   it('separates all copies with print page breaks', () => {
     const { container } = render(<AllPrintCopies detail={detail} shop={shop} />);
 
-    expect(screen.getByTestId('all-print-copies')).toBeInTheDocument();
+    expect(screen.getByTestId('all-print-copies')).toHaveAttribute('data-a4-page-count', '3');
     expect(container.querySelectorAll('.print-page')).toHaveLength(3);
+    expect(Array.from(container.querySelectorAll('.print-page')).map((page) => page.getAttribute('data-print-page'))).toEqual(['1', '2', '3']);
     expect(screen.getByTestId('customer-token-copy')).toBeInTheDocument();
+    expect(screen.getByTestId('customer-token-copy')).toHaveAttribute('data-a4-page-count', '1');
+
     expect(screen.getByTestId('production-copy')).toBeInTheDocument();
+    expect(screen.getByTestId('production-copy')).toHaveAttribute('data-a4-page-count', '1');
     expect(screen.getByTestId('store-copy')).toBeInTheDocument();
+    expect(screen.getByTestId('store-copy')).toHaveAttribute('data-a4-page-count', '1');
     expect(screen.getAllByText('Faabrico')).toHaveLength(3);
     expect(screen.getAllByText('+880 1714-793555')).toHaveLength(3);
     expect(screen.getAllByText('5th Floor, Lake Manor, House 9 Rd 35, Gulshan 2, Dhaka')).toHaveLength(3);

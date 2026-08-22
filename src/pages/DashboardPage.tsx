@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CalendarClock,
   CircleDollarSign,
+  ClipboardList,
   PackageCheck,
   RefreshCw,
   Sparkles,
@@ -33,10 +34,10 @@ type DashboardCard = {
 };
 
 const detailKeyByCard: Partial<Record<DashboardCardKey, DashboardDetailKey>> = {
+  'total-orders': 'total-orders',
   'new-orders': 'new-orders',
   'today-delivery': 'today-delivery',
   'ready-not-delivered': 'ready-not-delivered',
-  'overdue-orders': 'overdue-orders',
   'due-payments': 'due-payments',
   'production-active': 'production-active',
 };
@@ -52,12 +53,12 @@ export function DashboardPage() {
   const cards: DashboardCard[] = metrics ? [
     { key: 'new-orders', title: 'New Orders', value: metrics.newOrdersToday, caption: 'Created today', icon: Sparkles, tone: 'brand' },
     { key: 'today-delivery', title: 'Today Delivery', value: metrics.todayDelivery, caption: metrics.upcomingDelivery + ' upcoming in 7 days', icon: CalendarClock, tone: 'blue' },
-    { key: 'ready-not-delivered', title: 'Ready but Not Delivered', value: metrics.readyNotDelivered, caption: 'Awaiting handover', icon: PackageCheck, tone: 'green' },
-    { key: 'overdue-orders', title: 'Overdue Orders', value: metrics.overdueOrders, caption: 'Needs attention', icon: AlertTriangle, tone: 'red' },
+    { key: 'ready-not-delivered', title: 'Ready Product', value: metrics.readyNotDelivered, caption: 'Awaiting handover', icon: PackageCheck, tone: 'green' },
+    { key: 'production-active', title: 'Production Due', value: metrics.productionActive, caption: metrics.overdueOrders + ' overdue', icon: Activity, tone: metrics.overdueOrders > 0 ? 'red' : 'slate' },
     { key: 'due-payments', title: 'Due Payments', value: metrics.duePaymentOrders, caption: formatCurrency(metrics.totalDueAmount), icon: WalletCards, tone: 'amber' },
-    { key: 'production-active', title: 'Production Active', value: metrics.productionActive, caption: metrics.pendingOrders + ' pending orders', icon: Activity, tone: 'slate' },
-    { key: 'customers', title: 'Total Customers', value: metrics.customerCount, caption: 'Active customer records', icon: UserRound, tone: 'blue' },
     { key: 'monthly-sales', title: 'Monthly Sales', value: formatCurrency(metrics.monthlySalesAmount), caption: metrics.completedThisMonth + ' completed orders', icon: TrendingUp, tone: 'green' },
+    { key: 'customers', title: 'Total Customers', value: metrics.customerCount, caption: 'Active customer records', icon: UserRound, tone: 'blue' },
+    { key: 'total-orders', title: 'Total Orders', value: metrics.totalOrders, caption: metrics.pendingOrders + ' pending orders', icon: ClipboardList, tone: 'slate' },
   ] : [];
 
   return (

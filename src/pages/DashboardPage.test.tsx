@@ -77,8 +77,10 @@ describe('DashboardPage', () => {
     expect(within(summary).getAllByRole('button')).toHaveLength(8);
     expect(within(summary).getByText('New Orders')).toBeInTheDocument();
     expect(within(summary).getByText('Today Delivery')).toBeInTheDocument();
-    expect(within(summary).getByText('Ready but Not Delivered')).toBeInTheDocument();
+    expect(within(summary).getByText('Ready Product')).toBeInTheDocument();
+    expect(within(summary).getByText('Production Due')).toBeInTheDocument();
     expect(within(summary).getByText('Monthly Sales')).toBeInTheDocument();
+    expect(within(summary).getByText('Total Orders')).toBeInTheDocument();
     expect(screen.getByTestId('dashboard-welcome-panel')).toBeInTheDocument();
     expect(screen.queryByText('ORD-001')).not.toBeInTheDocument();
     expect(mocks.lastDetailKey).toBeNull();

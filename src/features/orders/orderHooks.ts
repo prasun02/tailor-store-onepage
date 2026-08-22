@@ -11,6 +11,7 @@ import {
   createOrderWithItems,
   getTailorDashboardMetrics,
   getOrderDetail,
+  getPaymentsPageSummary,
   listDashboardDetail,
   listDashboardWorklists,
   listCustomerMeasurementsForOrder,
@@ -30,6 +31,15 @@ export function useOrders(shopId: string | null, filters: OrderListFilters) {
     queryKey: orderKeys.list(shopId ?? '', filters),
     queryFn: () => listOrders(shopId ?? '', filters),
     enabled: Boolean(shopId),
+  });
+}
+export function useGlobalOrderSearch(shopId: string | null, search: string) {
+  const normalizedSearch = search.trim();
+
+  return useQuery({
+    queryKey: orderKeys.globalSearch(shopId ?? '', normalizedSearch),
+    queryFn: () => listOrders(shopId ?? '', { search: normalizedSearch, page: 1, pageSize: 8 }),
+    enabled: Boolean(shopId && normalizedSearch.length >= 2),
   });
 }
 
@@ -100,6 +110,13 @@ export function useDueOrders(shopId: string | null, search: string) {
   });
 }
 
+export function usePaymentsPageSummary(shopId: string | null) {
+  return useQuery({
+    queryKey: orderKeys.paymentsSummary(shopId ?? ''),
+    queryFn: () => getPaymentsPageSummary(shopId ?? ''),
+    enabled: Boolean(shopId),
+  });
+}
 export function useOrderCustomerSearch(shopId: string | null, search: string) {
   return useQuery({
     queryKey: [...orderKeys.wizard(shopId ?? ''), 'customers', search.trim()],

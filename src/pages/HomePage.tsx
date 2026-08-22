@@ -29,8 +29,8 @@ const quickActions: QuickAction[] = [
     allowedRoles: ORDER_ENTRY_ROLES,
   },
   {
-    label: 'Search / Delivery',
-    description: 'Find an order or customer token',
+    label: 'Ready Product',
+    description: 'Find and deliver ready customer garments',
     to: '/token-search',
     icon: Search,
     allowedRoles: SEARCH_DELIVERY_ROLES,

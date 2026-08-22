@@ -6,7 +6,7 @@ describe('appNavigation', () => {
     expect(appNavigation.map((item) => item.label)).toEqual([
       'Home',
       'New Order',
-      'Search / Delivery',
+      'Ready Product',
       'Orders',
       'Production',
       'Payments',
@@ -24,11 +24,11 @@ describe('appNavigation', () => {
     expect(labels[labels.length - 1]).toBe('Dashboard');
   });
 
-  it('shows only Home, New Order, and Search / Delivery for regular order staff', () => {
+  it('shows only Home, New Order, and Ready Product for regular order staff', () => {
     expect(navigationForRole('staff').map((item) => item.label)).toEqual([
       'Home',
       'New Order',
-      'Search / Delivery',
+      'Ready Product',
     ]);
   });
 
@@ -36,7 +36,7 @@ describe('appNavigation', () => {
     expect(navigationForRole('owner').map((item) => item.label)).toEqual([
       'Home',
       'New Order',
-      'Search / Delivery',
+      'Ready Product',
       'Orders',
       'Production',
       'Payments',
@@ -50,7 +50,7 @@ describe('appNavigation', () => {
     expect(navigationForRole('manager').map((item) => item.label)).toEqual([
       'Home',
       'New Order',
-      'Search / Delivery',
+      'Ready Product',
       'Orders',
       'Production',
       'Payments',
@@ -61,7 +61,7 @@ describe('appNavigation', () => {
   it('keeps production roles away from payments, reports, settings, and dashboard', () => {
     expect(navigationForRole('tailor').map((item) => item.label)).toEqual([
       'Home',
-      'Search / Delivery',
+      'Ready Product',
       'Production',
     ]);
   });

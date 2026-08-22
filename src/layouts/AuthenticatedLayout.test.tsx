@@ -44,6 +44,9 @@ vi.mock('../features/printing/useShopBrand', () => ({
   useShopBrand: () => ({ data: faabricoBrand }),
   resolveShopBrand: () => faabricoBrand,
 }));
+vi.mock('../components/GlobalOrderSearch', () => ({
+  GlobalOrderSearch: () => <input type="search" aria-label="Global order search" placeholder="Search token, customer, mobile, order no" />,
+}));
 
 function renderLayout() {
   render(
@@ -74,16 +77,17 @@ describe('AuthenticatedLayout branding', () => {
     const main = screen.getByText('Workspace content').closest('main');
     expect(shell).toBeInTheDocument();
     expect(main).toHaveClass('min-w-0', 'overflow-x-hidden');
+    expect(screen.getByRole('searchbox', { name: /global order search/i })).toBeInTheDocument();
   });
 
-  it('filters staff navigation to Home, New Order, and Search / Delivery only', () => {
+  it('filters staff navigation to Home, New Order, and Ready Product only', () => {
     mocks.currentRole = 'staff';
 
     renderLayout();
 
     expect(screen.getAllByRole('link', { name: /^home$/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /new order/i }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('link', { name: /search \/ delivery/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /ready product/i }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: /^orders$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /payments/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /reports/i })).not.toBeInTheDocument();

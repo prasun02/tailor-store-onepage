@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { appBrand } from '../app/brand';
 import { BrandMark } from '../components/BrandMark';
+import { GlobalOrderSearch } from '../components/GlobalOrderSearch';
 import { useAuth } from '../features/auth/authContext';
 import { useShop } from '../features/shop/shopContext';
 import { resolveShopBrand, useShopBrand } from '../features/printing/useShopBrand';
@@ -32,7 +33,7 @@ export function AuthenticatedLayout() {
 
       <div className="min-w-0">
         <header className="sticky top-0 z-30 border-b border-slate-700 bg-[var(--topbar-bg)] text-white no-print lg:static">
-          <div className="flex min-h-12 items-center justify-between gap-2 px-3 lg:px-4">
+          <div className="flex min-h-12 items-center gap-2 px-3 lg:px-4">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
@@ -68,6 +69,7 @@ export function AuthenticatedLayout() {
                 )}
               </div>
             </div>
+            <GlobalOrderSearch />
             <div className="flex min-w-0 items-center gap-2">
               <span className="hidden max-w-56 truncate border-l border-white/20 px-2 text-xs text-brand-50 sm:block">
                 {user?.email ?? 'Signed out'}

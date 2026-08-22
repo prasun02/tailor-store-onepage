@@ -25,7 +25,7 @@ describe('HomePage', () => {
 
     expect(screen.getByRole('heading', { name: 'Faabrico' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /New Order/i })).toHaveAttribute('href', '/orders/new');
-    expect(screen.getByRole('link', { name: /Search \/ Delivery/i })).toHaveAttribute('href', '/token-search');
+    expect(screen.getByRole('link', { name: /Ready Product/i })).toHaveAttribute('href', '/token-search');
     expect(screen.getByRole('link', { name: /Today Delivery/i })).toHaveAttribute('href', '/deliveries');
     expect(screen.getByRole('link', { name: /Due Payments/i })).toHaveAttribute('href', '/payments');
     expect(screen.getByRole('heading', { name: 'System status' })).toBeInTheDocument();
@@ -36,7 +36,7 @@ describe('HomePage', () => {
     render(<HomePage />, { wrapper: MemoryRouter });
 
     expect(screen.getByRole('link', { name: /New Order/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Search \/ Delivery/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ready Product/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Today Delivery/i })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Due Payments/i })).not.toBeInTheDocument();
   });

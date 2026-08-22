@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Search, Shirt } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Loading } from '../components/ui/Loading';
@@ -8,13 +8,14 @@ import { useChangeOrderItemStatus, useProductionItems } from '../features/orders
 import { productionStatuses } from '../features/orders/orderSchemas';
 import type { ProductionItem } from '../features/orders/orderService';
 import { useShop } from '../features/shop/shopContext';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import type { ProductionStatus } from '../types/database';
 import { hasAnyRole } from '../utils/authorization';
-import { cn } from '../utils/cn';
 import { formatDate } from '../utils/format';
-import { useDebouncedValue } from '../hooks/useDebouncedValue';
 
-const boardStatuses: ProductionStatus[] = productionStatuses.filter((status) => status !== 'delivered' && status !== 'cancelled');
+const visibleStatuses = productionStatuses.filter((status) => status !== 'cancelled');
+const moveStatuses = productionStatuses.filter((status) => status !== 'delivered' && status !== 'cancelled' && status !== 'order_received');
+const workflowStatuses: ProductionStatus[] = productionStatuses.filter((status) => status !== 'delivered' && status !== 'cancelled');
 
 export function ProductionPage() {
   const { user } = useAuth();
@@ -23,117 +24,138 @@ export function ProductionPage() {
   const [statusFilter, setStatusFilter] = useState<ProductionStatus | 'all'>('all');
   const debouncedSearch = useDebouncedValue(search, 300);
   const workerOnly = hasAnyRole(currentRole, ['cutter', 'tailor']) && !hasAnyRole(currentRole, ['owner', 'manager', 'staff']);
-  const statuses = statusFilter === 'all' ? boardStatuses : [statusFilter];
+  const statuses = statusFilter === 'all' ? visibleStatuses : [statusFilter];
   const productionQuery = useProductionItems(currentShopId, {
     statuses,
     assignedTo: workerOnly ? user?.id ?? null : null,
     search: debouncedSearch,
-    limit: 160,
+    limit: 200,
   });
   const changeStatus = useChangeOrderItemStatus(currentShopId ?? '');
-  const items = useMemo(() => productionQuery.data ?? [], [productionQuery.data]);
-  const grouped = useMemo(() => {
-    return boardStatuses.reduce<Record<ProductionStatus, ProductionItem[]>>((acc, status) => {
-      acc[status] = items.filter((item) => item.production_status === status);
-      return acc;
-    }, {} as Record<ProductionStatus, ProductionItem[]>);
-  }, [items]);
+  const items = productionQuery.data ?? [];
 
   async function moveItem(item: ProductionItem, status: ProductionStatus) {
-    await changeStatus.mutateAsync({ orderItemId: item.id, status, note: `Moved to ${formatStatus(status)}` });
+    await changeStatus.mutateAsync({ orderItemId: item.id, status, note: `Moved to ${statusLabel(status)} from Production table` });
   }
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-            <Shirt aria-hidden="true" className="h-6 w-6" />
+    <div className="space-y-3">
+      <header className="software-page-header flex-col sm:flex-row sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center border border-brand-200 bg-brand-50 text-brand-700">
+            <Shirt aria-hidden="true" className="h-5 w-5" />
           </div>
-          <h1 className="text-2xl font-semibold text-slate-950">Production Board</h1>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">Track cutting, stitching, finishing, quality check, and ready status per garment item.</p>
+          <div className="min-w-0">
+            <h1 className="text-lg font-semibold text-[var(--section-heading)]">Production</h1>
+            <p className="mt-0.5 text-xs text-slate-600">Row-based production desk for assignments, deadlines, and item status updates.</p>
+          </div>
         </div>
+        <span className="border border-brand-200 bg-brand-50 px-2 py-1 text-xs font-bold text-brand-800">Table View</span>
       </header>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-panel">
-        <div className="grid gap-3 md:grid-cols-[1fr_16rem]">
+      <section className="software-panel p-3">
+        <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_15rem]">
           <label className="relative block">
-            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search token, mobile, customer, garment" className="min-h-11 w-full rounded-lg border border-slate-300 pl-10 pr-3 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100" />
+            <span className="sr-only">Search production</span>
+            <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search token, mobile, customer, garment" className="w-full border border-slate-300 pl-8 pr-3 text-sm" />
           </label>
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as ProductionStatus | 'all')} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100">
-            <option value="all">All active statuses</option>
-            {boardStatuses.map((status) => <option key={status} value={status}>{formatStatus(status)}</option>)}
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as ProductionStatus | 'all')} className="border border-slate-300 px-2 text-sm" aria-label="Production status filter">
+            <option value="all">All production statuses</option>
+            {visibleStatuses.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}
           </select>
         </div>
-        {workerOnly ? <p className="mt-3 text-sm text-slate-500">Showing assigned work for your cutter/tailor account.</p> : null}
+        {workerOnly ? <p className="mt-2 text-xs text-slate-600">Showing only items assigned to your cutter/tailor account.</p> : null}
       </section>
 
-      {productionQuery.isLoading ? <Loading label="Loading production board" /> : null}
-      {productionQuery.isError ? <EmptyState icon={AlertTriangle} title="Could not load production" message={productionQuery.error.message} /> : null}
-      {!productionQuery.isLoading && items.length === 0 ? <EmptyState icon={Shirt} title="No production items found" message="New order items will appear here after confirmation." /> : null}
+      {productionQuery.isLoading ? <Loading label="Loading production table" /> : null}
+      {productionQuery.isError ? <EmptyState icon={AlertTriangle} title="Could not load production" message="Refresh and try again." /> : null}
+      {changeStatus.error ? <p className="border border-red-200 bg-red-50 p-2 text-sm font-medium text-red-800" role="alert">{changeStatus.error.message}</p> : null}
+      {!productionQuery.isLoading && !productionQuery.isError && items.length === 0 ? <EmptyState icon={Shirt} title="No production items found" message="Confirmed garment items will appear here." /> : null}
 
-      <section className="grid gap-4 xl:grid-cols-3">
-        {boardStatuses.map((status) => {
-          const statusItems = grouped[status] ?? [];
-
-          if (statusFilter !== 'all' && statusFilter !== status) return null;
-
-          return (
-            <div key={status} className="rounded-lg border border-slate-200 bg-white shadow-panel">
-              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                <h2 className="text-sm font-semibold text-slate-950">{formatStatus(status)}</h2>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{statusItems.length}</span>
-              </div>
-              <div className="space-y-3 p-3">
-                {statusItems.length === 0 ? <p className="p-3 text-sm text-slate-500">No items.</p> : null}
-                {statusItems.map((item) => <ProductionCard key={item.id} item={item} isUpdating={changeStatus.isPending} onMove={moveItem} />)}
-              </div>
-            </div>
-          );
-        })}
-      </section>
+      {items.length > 0 ? (
+        <section className="software-panel" data-production-view="table" aria-label="Production table view">
+          <h2 className="software-panel-title">Production items · {items.length}</h2>
+          <div className="overflow-x-auto">
+            <table className="min-w-[1320px] w-full border-collapse text-xs">
+              <thead>
+                <tr className="text-left uppercase tracking-wide text-slate-600">
+                  <th className="border-b border-r border-slate-300 px-2 py-2">Order No / Token</th>
+                  <th className="border-b border-r border-slate-300 px-2 py-2">Customer</th>
+                  <th className="border-b border-r border-slate-300 px-2 py-2">Mobile</th>
+                  <th className="border-b border-r border-slate-300 px-2 py-2">Garment</th>
+                  <th className="border-b border-r border-slate-300 px-2 py-2 text-center">Qty</th>
+                  <th className="border-b border-r border-slate-300 px-2 py-2">Worker</th>
+                  <th className="border-b border-r border-slate-300 px-2 py-2">Delivery Date</th>
+                  <th className="border-b border-r border-slate-300 px-2 py-2">Current Status</th>
+                  <th className="border-b border-r border-slate-300 px-2 py-2">Priority</th>
+                  <th className="border-b border-r border-slate-300 px-2 py-2">Due / Overdue</th>
+                  <th className="border-b border-slate-300 px-2 py-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => <ProductionRow key={item.id} item={item} isUpdating={changeStatus.isPending} onMove={moveItem} />)}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
 
-function ProductionCard({ item, isUpdating, onMove }: { item: ProductionItem; isUpdating: boolean; onMove: (item: ProductionItem, status: ProductionStatus) => Promise<void> }) {
-  const currentIndex = boardStatuses.indexOf(item.production_status);
-  const nextStatus = currentIndex >= 0 ? boardStatuses[currentIndex + 1] : undefined;
+function ProductionRow({ item, isUpdating, onMove }: { item: ProductionItem; isUpdating: boolean; onMove: (item: ProductionItem, status: ProductionStatus) => Promise<void> }) {
+  const [targetStatus, setTargetStatus] = useState<ProductionStatus>(() => nextStatus(item.production_status));
+  const canMove = item.production_status !== 'ready' && item.production_status !== 'delivered';
 
   return (
-    <article className={cn('rounded-lg border p-3 text-sm', item.isOverdue ? 'border-red-200 bg-red-50' : 'border-slate-200 bg-white')}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <Link to={`/orders/${item.order_id}`} className="font-semibold text-slate-950 hover:text-brand-700">{item.order?.order_number ?? 'Order'}</Link>
-          <p className="mt-1 text-slate-600">{item.customer?.name ?? 'Unknown customer'} {item.customer?.phone ? `- ${item.customer.phone}` : ''}</p>
+    <tr className={item.isOverdue ? 'border-b border-red-200 bg-red-50 align-top' : 'border-b border-slate-200 align-top hover:bg-slate-50'}>
+      <td className="border-r border-slate-200 px-2 py-2 font-bold text-brand-800">{item.order?.order_number ?? 'Order'}</td>
+      <td className="border-r border-slate-200 px-2 py-2 font-semibold text-slate-900">{item.customer?.name ?? 'Unknown customer'}</td>
+      <td className="border-r border-slate-200 px-2 py-2 text-slate-700">{item.customer?.phone ?? 'Not set'}</td>
+      <td className="border-r border-slate-200 px-2 py-2 text-slate-800">{item.garment_name_snapshot}</td>
+      <td className="border-r border-slate-200 px-2 py-2 text-center font-semibold">{item.quantity}</td>
+      <td className="border-r border-slate-200 px-2 py-2 text-slate-700">{item.assigned_to ? `Assigned #${item.assigned_to.slice(0, 8)}` : 'Unassigned'}</td>
+      <td className="border-r border-slate-200 px-2 py-2 text-slate-700">{formatDate(item.dueDate)}</td>
+      <td className="border-r border-slate-200 px-2 py-2"><span className="inline-flex bg-slate-200 px-2 py-1 font-bold text-slate-800">{statusLabel(item.production_status)}</span></td>
+      <td className="border-r border-slate-200 px-2 py-2"><span className={priorityClass(item.order?.priority)}>{statusLabel(item.order?.priority ?? 'normal')}</span></td>
+      <td className="border-r border-slate-200 px-2 py-2">{dueBadge(item)}</td>
+      <td className="px-2 py-2">
+        <div className="flex min-w-max justify-end gap-1.5">
+          {canMove ? (
+            <>
+              <select value={targetStatus} onChange={(event) => setTargetStatus(event.target.value as ProductionStatus)} aria-label={`Move ${item.order?.order_number ?? 'item'} to status`} className="min-h-8 border border-slate-300 px-1.5 text-xs">
+                {moveStatuses.filter((status) => status !== item.production_status).map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}
+              </select>
+              <button type="button" disabled={isUpdating} onClick={() => void onMove(item, targetStatus)} className="inline-flex min-h-8 items-center border border-brand-700 bg-brand-700 px-2 font-semibold text-white hover:bg-brand-800 disabled:opacity-50">Move to {statusLabel(targetStatus)}</button>
+              {targetStatus !== 'ready' ? <button type="button" disabled={isUpdating} onClick={() => void onMove(item, 'ready')} className="inline-flex min-h-8 items-center gap-1 border border-emerald-700 px-2 font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"><CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />Mark Ready</button> : null}
+            </>
+          ) : null}
+          <Link to={`/orders/${item.order_id}`} className="inline-flex min-h-8 items-center border border-slate-300 px-2 font-semibold text-slate-700 hover:bg-slate-100">View Details</Link>
         </div>
-        {item.isOverdue ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Overdue</span> : null}
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 text-slate-600">
-        <p>Garment<br /><strong className="text-slate-950">{item.garment_name_snapshot}</strong></p>
-        <p>Quantity<br /><strong className="text-slate-950">{item.quantity}</strong></p>
-        <p>Delivery<br /><strong className="text-slate-950">{formatDate(item.dueDate)}</strong></p>
-        <p>Worker<br /><strong className="text-slate-950">{item.assigned_to?.slice(0, 8) ?? 'Unassigned'}</strong></p>
-      </div>
-      {item.special_instructions ? <p className="mt-3 rounded-lg bg-amber-50 p-2 text-xs font-medium text-amber-900">Special instruction</p> : null}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {nextStatus ? (
-          <button type="button" disabled={isUpdating} onClick={() => void onMove(item, nextStatus)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">
-            Move to {formatStatus(nextStatus)}
-          </button>
-        ) : null}
-        {item.production_status !== 'ready' ? (
-          <button type="button" disabled={isUpdating} onClick={() => void onMove(item, 'ready')} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-600 px-3 font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
-            <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
-            Mark Ready
-          </button>
-        ) : null}
-      </div>
-    </article>
+      </td>
+    </tr>
   );
 }
 
-function formatStatus(status: ProductionStatus): string {
-  return status.replace(/_/g, ' ');
+function nextStatus(currentStatus: ProductionStatus): ProductionStatus {
+  const currentIndex = workflowStatuses.indexOf(currentStatus);
+  const candidate = currentIndex >= 0 ? workflowStatuses[currentIndex + 1] : undefined;
+  return candidate && candidate !== 'order_received' ? candidate : 'measurement_confirmed';
+}
+
+function dueBadge(item: ProductionItem) {
+  if (item.production_status === 'delivered') return <span className="font-bold text-emerald-700">Completed</span>;
+  if (item.isOverdue) return <span className="bg-red-100 px-2 py-1 font-bold text-red-800">Overdue</span>;
+  return <span className="bg-slate-100 px-2 py-1 font-semibold text-slate-700">Due {formatDate(item.dueDate)}</span>;
+}
+
+function priorityClass(priority: string | undefined): string {
+  if (priority === 'urgent' || priority === 'high') return 'inline-flex bg-red-100 px-2 py-1 font-bold text-red-800';
+  if (priority === 'low') return 'inline-flex bg-slate-100 px-2 py-1 font-semibold text-slate-600';
+  return 'inline-flex bg-amber-100 px-2 py-1 font-semibold text-amber-800';
+}
+
+function statusLabel(status: string): string {
+  return status.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }

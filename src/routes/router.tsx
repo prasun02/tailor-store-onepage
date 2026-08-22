@@ -155,6 +155,9 @@ export const router = createBrowserRouter([
       {
         path: 'orders/:orderId/payment',
         lazy: protectedPageModule(() => import('../pages/OrderPaymentPage'), 'OrderPaymentPage', PAYMENT_ROLES),
+      },      {
+        path: 'orders/:orderId/invoice',
+        lazy: protectedPageModule(() => import('../pages/OrderInvoicePage'), 'OrderInvoicePage', PAYMENT_ROLES),
       },
       { path: 'token-search', lazy: protectedPageModule(() => import('../pages/TokenSearchPage'), 'TokenSearchPage', SEARCH_DELIVERY_ROLES) },
       { path: 'search', element: protectedRedirect('/token-search', SEARCH_DELIVERY_ROLES) },

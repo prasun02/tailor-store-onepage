@@ -31,7 +31,8 @@
 
 .customer-token,
 .production-copy,
-.store-copy {
+.store-copy,
+.invoice-copy {
   width: 210mm;
   max-width: 100%;
 }
@@ -397,7 +398,8 @@
   .print-document,
   .customer-token,
   .production-copy,
-  .store-copy {
+  .store-copy,
+  .invoice-copy {
     width: 100%;
     min-height: 0;
     padding: 0.75rem;

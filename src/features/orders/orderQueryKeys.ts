@@ -12,4 +12,6 @@ export const orderKeys = {
   production: (shopId: string, filters: unknown) => [...orderKeys.all, shopId, 'production', filters] as const,
   deliveries: (shopId: string) => [...orderKeys.all, shopId, 'deliveries'] as const,
   due: (shopId: string, search: string) => [...orderKeys.all, shopId, 'due', search] as const,
+  globalSearch: (shopId: string, search: string) => [...orderKeys.all, shopId, 'global-search', search] as const,
+  paymentsSummary: (shopId: string) => [...orderKeys.all, shopId, 'payments-summary'] as const,
 };

@@ -41,6 +41,8 @@ export type OrderListItem = OrderRow &
   OrderFinancialSummary & {
     customer: Pick<CustomerRow, 'id' | 'name' | 'phone' | 'customer_code'> | null;
     itemCount: number;
+    garmentNames: string[];
+    advancePaid: number;
     productionStatuses: ProductionStatus[];
   };
 
@@ -82,7 +84,14 @@ export type DashboardMetrics = {
   customerCount: number;
 };
 
+export type PaymentsPageSummary = {
+  totalDueAmount: number;
+  paidTodayAmount: number;
+  unpaidOrderCount: number;
+};
+
 export type DashboardDetailKey =
+  | 'total-orders'
   | 'new-orders'
   | 'today-delivery'
   | 'ready-not-delivered'
@@ -95,7 +104,7 @@ export type DashboardDetailResult =
   | { kind: 'production'; items: ProductionItem[] };
 
 export type ProductionItem = OrderItemRow & {
-  order: Pick<OrderRow, 'id' | 'order_number' | 'order_date' | 'delivery_date' | 'overall_status' | 'total_amount'> | null;
+  order: Pick<OrderRow, 'id' | 'order_number' | 'order_date' | 'delivery_date' | 'overall_status' | 'total_amount' | 'priority'> | null;
   customer: Pick<CustomerRow, 'id' | 'name' | 'phone' | 'customer_code'> | null;
   financial: OrderFinancialSummary;
   dueDate: string | null;
@@ -151,6 +160,9 @@ function hydrateOrders(orders: OrderRow[], customers: CustomerRow[], items: Orde
   return orders.map((order) => {
     const orderItems = items.filter((item) => item.order_id === order.id);
     const orderPayments = payments.filter((payment) => payment.order_id === order.id);
+    const firstCompletedPayment = orderPayments
+      .filter((payment) => payment.payment_status === 'completed')
+      .sort((left, right) => left.paid_at.localeCompare(right.paid_at))[0];
     const customer = customersById.get(order.customer_id) ?? null;
 
     return {
@@ -160,6 +172,8 @@ function hydrateOrders(orders: OrderRow[], customers: CustomerRow[], items: Orde
         ? { id: customer.id, name: customer.name, phone: customer.phone, customer_code: customer.customer_code }
         : null,
       itemCount: orderItems.length,
+      garmentNames: Array.from(new Set(orderItems.map((item) => item.garment_name_snapshot))),
+      advancePaid: Number(firstCompletedPayment?.amount ?? 0),
       productionStatuses: Array.from(new Set(orderItems.map((item) => item.production_status))),
     };
   });
@@ -247,6 +261,7 @@ async function hydrateProductionItems(shopId: string, items: OrderItemRow[]): Pr
             delivery_date: order.delivery_date,
             overall_status: order.overall_status,
             total_amount: order.total_amount,
+            priority: order.priority,
           }
         : null,
       customer: customer
@@ -324,6 +339,35 @@ export async function getTailorDashboardMetrics(shopId: string): Promise<Dashboa
   };
 }
 
+export async function getPaymentsPageSummary(shopId: string): Promise<PaymentsPageSummary> {
+  const supabase = getSupabaseClient();
+  const metricsPromise = getTailorDashboardMetrics(shopId);
+  const dhakaDate = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Dhaka',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const dayStart = new Date(`${dhakaDate}T00:00:00+06:00`).toISOString();
+  const dayEnd = new Date(`${dhakaDate}T23:59:59.999+06:00`).toISOString();
+  const paymentsPromise = supabase
+    .from('payments')
+    .select('amount')
+    .eq('shop_id', shopId)
+    .eq('payment_status', 'completed')
+    .gte('paid_at', dayStart)
+    .lte('paid_at', dayEnd)
+    .limit(500);
+  const [metrics, paymentsResult] = await Promise.all([metricsPromise, paymentsPromise]);
+
+  if (paymentsResult.error) throw new Error(paymentsResult.error.message);
+
+  return {
+    totalDueAmount: metrics.totalDueAmount,
+    unpaidOrderCount: metrics.duePaymentOrders,
+    paidTodayAmount: (paymentsResult.data ?? []).reduce((sum, payment) => sum + toNumber(payment.amount), 0),
+  };
+}
 export async function listOrders(shopId: string, filters: OrderListFilters = {}): Promise<OrderListResult> {
   const supabase = getSupabaseClient();
   const page = Math.max(filters.page ?? 1, 1);
@@ -346,6 +390,14 @@ export async function listOrders(shopId: string, filters: OrderListFilters = {})
 
   if (filters.orderDate) {
     query = query.eq('order_date', filters.orderDate);
+  }
+
+  if (filters.orderDateFrom) {
+    query = query.gte('order_date', filters.orderDateFrom);
+  }
+
+  if (filters.orderDateTo) {
+    query = query.lte('order_date', filters.orderDateTo);
   }
 
   if (filters.deliveryDate) {
@@ -514,6 +566,11 @@ export async function listDashboardWorklists(shopId: string): Promise<DashboardW
 
 export async function listDashboardDetail(shopId: string, detail: DashboardDetailKey): Promise<DashboardDetailResult> {
   const today = format(new Date(), 'yyyy-MM-dd');
+
+  if (detail === 'total-orders') {
+    const result = await listOrders(shopId, { page: 1, pageSize: 12 });
+    return { kind: 'orders', items: result.orders };
+  }
 
   if (detail === 'new-orders') {
     const result = await listOrders(shopId, { orderDate: today, page: 1, pageSize: 12 });

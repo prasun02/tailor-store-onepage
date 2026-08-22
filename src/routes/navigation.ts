@@ -35,7 +35,7 @@ export type NavigationItem = {
 export const appNavigation: NavigationItem[] = [
   { to: '/home', label: 'Home', icon: Home, allowedRoles: HOME_ROLES },
   { to: '/orders/new', label: 'New Order', icon: Scissors, allowedRoles: ORDER_ENTRY_ROLES },
-  { to: '/token-search', label: 'Search / Delivery', icon: Search, allowedRoles: SEARCH_DELIVERY_ROLES },
+  { to: '/token-search', label: 'Ready Product', icon: Search, allowedRoles: SEARCH_DELIVERY_ROLES },
   { to: '/orders', label: 'Orders', icon: ClipboardList, allowedRoles: BUSINESS_MANAGEMENT_ROLES },
   { to: '/production', label: 'Production', icon: Shirt, allowedRoles: PRODUCTION_ROLES },
   { to: '/payments', label: 'Payments', icon: Banknote, allowedRoles: PAYMENT_ROLES },

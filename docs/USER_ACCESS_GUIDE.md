@@ -18,11 +18,11 @@ Faabrico uses Supabase Auth for login and `shop_members` for shop-level access. 
 
 | Business user type | Stored role value | Access |
 | --- | --- | --- |
-| Admin / Owner | `owner` | New Order, Search / Delivery, Orders, Production, Payments, Reports, Settings, Dashboard |
-| Manager | `manager` | New Order, Search / Delivery, Orders, Production, Payments, Reports |
-| Order User | `staff` | New Order, Search / Delivery |
-| Production User | `cutter` or `tailor` | Production, Search / Delivery |
-| Delivery User | `viewer` | Search / Delivery |
+| Admin / Owner | `owner` | New Order, Ready Product, Orders, Production, Payments, Reports, Settings, Dashboard |
+| Manager | `manager` | New Order, Ready Product, Orders, Production, Payments, Reports |
+| Order User | `staff` | New Order, Ready Product |
+| Production User | `cutter` or `tailor` | Production, Ready Product |
+| Delivery User | `viewer` | Ready Product |
 
 The app displays friendly labels such as Order User and Production User, but it saves the existing Supabase enum values above.
 

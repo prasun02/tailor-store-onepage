@@ -1,6 +1,9 @@
 param(
   [string]$CatalogPath = (Join-Path $PSScriptRoot '..\src\features\design-selection\designCatalog.ts'),
-  [string]$PublicRoot = (Join-Path $PSScriptRoot '..\public')
+  [string]$ManifestPath = (Join-Path $PSScriptRoot '..\src\features\design-selection\designAssetMap.json'),
+  [string[]]$GarmentFamily = @(),
+  [string]$PublicRoot = (Join-Path $PSScriptRoot '..\public'),
+  [switch]$Overwrite
 )
 
 Set-StrictMode -Version Latest
@@ -33,6 +36,8 @@ function Get-Palette([string]$garment) {
     'suit' { return @{ Dark = '#202938'; Accent = '#536171'; Soft = '#eef1f4'; Cloth = '#f9fafb'; Trim = '#d8dee5' } }
     'pant' { return @{ Dark = '#263238'; Accent = '#61756b'; Soft = '#eef4ef'; Cloth = '#fbfbf6'; Trim = '#dce7df' } }
     'panjabi' { return @{ Dark = '#3d3152'; Accent = '#8a5d7e'; Soft = '#f5eefa'; Cloth = '#fffdf8'; Trim = '#eadff1' } }
+    'waistcoat' { return @{ Dark = '#302a2a'; Accent = '#8a6b4f'; Soft = '#f5efe8'; Cloth = '#fffdfa'; Trim = '#eadfce' } }
+    'generic' { return @{ Dark = '#2f3a45'; Accent = '#60758a'; Soft = '#eef3f7'; Cloth = '#ffffff'; Trim = '#dce5ec' } }
     default { return @{ Dark = '#263238'; Accent = '#607d8b'; Soft = '#eef3f6'; Cloth = '#ffffff'; Trim = '#e2e8f0' } }
   }
 }
@@ -75,6 +80,22 @@ function Draw-BaseGarment([System.Drawing.Graphics]$graphics, [string]$garment, 
     $graphics.DrawPolygon($pen, $points)
     $graphics.FillPolygon($trim, [System.Drawing.PointF[]]@([System.Drawing.PointF]::new(278,108),[System.Drawing.PointF]::new(320,180),[System.Drawing.PointF]::new(362,108)))
     $graphics.DrawLine($thinPen, 320, 184, 320, 330)
+  } elseif ($garment -eq 'waistcoat') {
+    $points = [System.Drawing.PointF[]]@(
+      [System.Drawing.PointF]::new(258, 104), [System.Drawing.PointF]::new(382, 104),
+      [System.Drawing.PointF]::new(430, 176), [System.Drawing.PointF]::new(390, 348),
+      [System.Drawing.PointF]::new(250, 348), [System.Drawing.PointF]::new(210, 176)
+    )
+    $graphics.FillPolygon($cloth, $points)
+    $graphics.DrawPolygon($pen, $points)
+    $graphics.DrawLine($thinPen, 278, 106, 320, 184)
+    $graphics.DrawLine($thinPen, 362, 106, 320, 184)
+    $graphics.DrawLine($thinPen, 320, 184, 320, 338)
+  } elseif ($garment -eq 'generic') {
+    $graphics.FillRectangle($cloth, 214, 112, 212, 226)
+    $graphics.DrawRectangle($pen, 214, 112, 212, 226)
+    $graphics.DrawLine($thinPen, 232, 148, 408, 148)
+    $graphics.DrawLine($thinPen, 232, 302, 408, 302)
   } elseif ($garment -eq 'panjabi') {
     $points = [System.Drawing.PointF[]]@(
       [System.Drawing.PointF]::new(246, 104), [System.Drawing.PointF]::new(394, 104),
@@ -111,7 +132,24 @@ function Draw-Feature([System.Drawing.Graphics]$graphics, [string]$garment, [str
   $softBrush = [System.Drawing.SolidBrush]::new((New-Color $palette.Soft))
   $accentBrush = [System.Drawing.SolidBrush]::new((New-Color $palette.Accent))
 
-  if ($category -match 'collar|lapel') {
+  if ($category -match 'neckline') {
+    if ($option -match '^u-neck') {
+      $graphics.DrawLine($accentPen, 272, 124, 272, 164)
+      $graphics.DrawArc($accentPen, 272, 120, 96, 110, 0, 180)
+      $graphics.DrawLine($accentPen, 368, 124, 368, 164)
+    } elseif ($option -match 'mandarin') {
+      $graphics.DrawEllipse($accentPen, 278, 122, 84, 42)
+      $graphics.DrawLine($thinPen, 286, 166, 320, 214)
+      $graphics.DrawLine($thinPen, 354, 166, 320, 214)
+    } elseif ($option -match 'shawl') {
+      $graphics.DrawArc($accentPen, 258, 114, 124, 132, 8, 164)
+      $graphics.DrawArc($thinPen, 270, 126, 100, 108, 8, 164)
+    } else {
+      $graphics.DrawLine($accentPen, 278, 120, 320, 214)
+      $graphics.DrawLine($accentPen, 362, 120, 320, 214)
+      if ($option -match 'notch') { $graphics.DrawLine($thinPen, 278, 158, 302, 174); $graphics.DrawLine($thinPen, 362, 158, 338, 174) }
+    }
+  } elseif ($category -match 'collar|lapel') {
     $spread = 34 + ($variant * 8)
     $graphics.DrawLine($accentPen, 320, 132, 320 - $spread, 188)
     $graphics.DrawLine($accentPen, 320, 132, 320 + $spread, 188)
@@ -144,7 +182,7 @@ function Draw-Feature([System.Drawing.Graphics]$graphics, [string]$garment, [str
       if ($option -match 'slant|slash|angled') { $graphics.DrawLine($darkPen, $x + 8, $y + 8, $x + 74, $y - 8) }
       if ($option -match 'welt|jetted') { $graphics.DrawLine($darkPen, $x + 4, $y + 24, $x + 78, $y + 24) }
     }
-  } elseif ($category -match 'placket|buttoning|fly') {
+  } elseif ($category -match 'placket|buttoning|fly|opening') {
     $graphics.DrawLine($accentPen, 320, 138, 320, 322)
     for ($index = 0; $index -le (2 + ($variant % 4)); $index++) { $graphics.FillEllipse($accentBrush, 312, 168 + ($index * 34), 16, 16) }
     if ($option -match 'hidden|concealed') { $graphics.DrawRectangle($darkPen, 304, 142, 32, 170) }
@@ -153,11 +191,19 @@ function Draw-Feature([System.Drawing.Graphics]$graphics, [string]$garment, [str
     $graphics.DrawLine($accentPen, 236, 166, 404, 166)
     for ($index = 0; $index -le (1 + ($variant % 3)); $index++) { $graphics.DrawLine($thinPen, 282 + ($index * 28), 166, 282 + ($index * 28), 326) }
     if ($option -match 'western|yoke|angrakha|asymmetric') { $graphics.DrawLine($darkPen, 238, 176, 320, 226); $graphics.DrawLine($darkPen, 402, 176, 320, 226) }
-  } elseif ($category -match 'hem|bottom|slit|vent') {
-    $y = 332
+  } elseif ($category -match 'hem|bottom|slit|vent|length') {
+    $y = if ($option -match 'short') { 286 } elseif ($option -match 'long') { 350 } else { 322 }
     if ($option -match 'curve|round') { $graphics.DrawArc($accentPen, 236, 292, 168, 68, 8, 164) } else { $graphics.DrawLine($accentPen, 236, $y, 404, $y) }
     if ($option -match 'turn|cuff|french') { $graphics.DrawLine($darkPen, 236, $y - 24, 404, $y - 24) }
     if ($option -match 'slit|vent|double') { $graphics.DrawLine($darkPen, 278, 288, 278, 352); $graphics.DrawLine($darkPen, 362, 288, 362, 352) }
+  } elseif ($category -match 'fit') {
+    $inset = if ($option -match 'slim') { 44 } elseif ($option -match 'tailored') { 32 } elseif ($option -match 'relaxed') { 10 } else { 22 }
+    $fitPoints = [System.Drawing.PointF[]]@(
+      [System.Drawing.PointF]::new(244, 146), [System.Drawing.PointF]::new(396, 146),
+      [System.Drawing.PointF]::new(410 - $inset, 326), [System.Drawing.PointF]::new(230 + $inset, 326)
+    )
+    $graphics.DrawPolygon($accentPen, $fitPoints)
+    $graphics.DrawLine($thinPen, 270, 172, 370, 300)
   } elseif ($category -match 'waist|belt|rise|adjuster') {
     $y = if ($option -match 'high') { 118 } elseif ($option -match 'low') { 154 } else { 136 }
     $graphics.FillRectangle($softBrush, 232, $y, 176, 34)
@@ -172,6 +218,21 @@ function Draw-Feature([System.Drawing.Graphics]$graphics, [string]$garment, [str
       $graphics.DrawEllipse($accentPen, $x, $y, 48, 48)
       $graphics.DrawLine($thinPen, $x + 16, $y + 24, $x + 32, $y + 24)
       $graphics.DrawLine($thinPen, $x + 24, $y + 16, $x + 24, $y + 32)
+    }
+  } elseif ($category -match 'additional|detail') {
+    if ($option -match 'piping|contrast') {
+      $graphics.DrawRectangle($accentPen, 246, 142, 148, 174)
+      $graphics.DrawRectangle($thinPen, 258, 154, 124, 150)
+    } elseif ($option -match 'embroidery') {
+      for ($index = 0; $index -lt 5; $index++) { $graphics.DrawBezier($thinPen, 252 + ($index * 28), 178, 270 + ($index * 20), 146, 278 + ($index * 24), 238, 294 + ($index * 20), 198) }
+    } elseif ($option -match 'button') {
+      for ($index = 0; $index -lt 5; $index++) { $graphics.FillEllipse($accentBrush, 304, 154 + ($index * 34), 18, 18) }
+    } elseif ($option -match 'adjuster') {
+      $graphics.DrawLine($accentPen, 238, 226, 402, 226)
+      $graphics.DrawRectangle($darkPen, 300, 210, 40, 32)
+    } else {
+      $graphics.DrawLine($darkPen, 266, 178, 374, 286)
+      $graphics.DrawLine($darkPen, 374, 178, 266, 286)
     }
   } elseif ($category -match 'embroidery|monogram|contrast|lining|fabric|crease') {
     for ($index = 0; $index -lt 5; $index++) {
@@ -228,7 +289,11 @@ function New-DesignAsset([string]$targetPath, [string]$garment, [string]$categor
 
   $directory = Split-Path -Parent $targetPath
   New-Item -ItemType Directory -Force -Path $directory | Out-Null
-  Save-Jpeg $bitmap $targetPath
+  if ([IO.Path]::GetExtension($targetPath) -eq '.png') {
+    $bitmap.Save($targetPath, [System.Drawing.Imaging.ImageFormat]::Png)
+  } else {
+    Save-Jpeg $bitmap $targetPath
+  }
 
   $titleFont.Dispose(); $metaFont.Dispose(); $labelFont.Dispose()
   $background.Dispose(); $header.Dispose(); $panel.Dispose(); $border.Dispose()
@@ -239,16 +304,23 @@ function Get-KeyFromLabel([string]$value) {
   return (($value.Trim().ToLowerInvariant() -replace '&', 'and') -replace '[^a-z0-9]+', '_' -replace '^_+|_+$', '')
 }
 
-$assetFolderOverrides = @{
-  'shirt:collar_type' = 'collar'; 'shirt:cuff_type' = 'cuff'; 'shirt:sleeve_type' = 'sleeve'; 'shirt:pocket_type' = 'pocket'; 'shirt:placket_style' = 'placket'; 'shirt:back_pleat' = 'back-pleat'; 'shirt:yoke_style' = 'yoke'; 'shirt:bottom_hem_style' = 'hem'; 'shirt:fit_type' = 'fit'; 'shirt:front_style' = 'front-style'; 'shirt:button_style' = 'button'; 'shirt:monogram_embroidery' = 'monogram'; 'shirt:contrast_options' = 'contrast'; 'shirt:additional_details' = 'additional-details';
-  'suit:lapel_design' = 'lapel'; 'suit:satin_lapel' = 'satin-lapel'; 'suit:jacket_pocket' = 'jacket-pocket'; 'suit:chest_pocket' = 'chest-pocket'; 'suit:shoulder_type' = 'shoulder'; 'suit:buttoning_style' = 'buttoning'; 'suit:vent_style' = 'vent'; 'suit:sleeve_button' = 'sleeve-button'; 'suit:lining_style' = 'lining'; 'suit:trouser_front' = 'trouser-front'; 'suit:trouser_waist' = 'trouser-waist'; 'suit:trouser_bottom' = 'trouser-bottom'; 'suit:fit_type' = 'fit';
-  'pant:front_style' = 'front'; 'pant:waistband_style' = 'waistband'; 'pant:belt_adjuster' = 'belt-adjuster'; 'pant:front_pocket' = 'front-pocket'; 'pant:back_pocket' = 'back-pocket'; 'pant:fly_type' = 'fly'; 'pant:bottom_opening_cuff' = 'bottom'; 'pant:crease_style' = 'crease'; 'pant:rise' = 'rise'; 'pant:fit_type' = 'fit'; 'pant:lining' = 'lining';
-  'panjabi:collar_type' = 'collar'; 'panjabi:placket_style' = 'placket'; 'panjabi:button_style' = 'button'; 'panjabi:sleeve_cuff_style' = 'sleeve'; 'panjabi:side_pocket' = 'side-pocket'; 'panjabi:chest_pocket' = 'chest-pocket'; 'panjabi:side_slit' = 'slit'; 'panjabi:hem_bottom' = 'hem'; 'panjabi:embroidery_detailing' = 'embroidery'; 'panjabi:front_style' = 'front-style'; 'panjabi:back_style' = 'back-style'; 'panjabi:fit_type' = 'fit'; 'panjabi:fabric_weight' = 'fabric-weight'; 'panjabi:lining_interfacing' = 'lining-interfacing';
+function Get-AssetSlug([string]$value) {
+  return (($value.Trim().ToLowerInvariant() -replace '&', 'and') -replace '[^a-z0-9]+', '-' -replace '^-+|-+$', '')
 }
 
+$manifest = Get-Content -Raw -LiteralPath $ManifestPath | ConvertFrom-Json
+$assetFolderOverrides = @{}
+foreach ($property in $manifest.categoryFolders.PSObject.Properties) { $assetFolderOverrides[$property.Name] = [string]$property.Value }
+$fileNameStyles = @{}
+foreach ($property in $manifest.fileNameStyles.PSObject.Properties) { $fileNameStyles[$property.Name] = [string]$property.Value }
+$catalogFamilies = @($manifest.catalogFamilies)
+$families = if ($GarmentFamily.Count -gt 0) { @($GarmentFamily) } else { $catalogFamilies }
+$unknownFamilies = @($families | Where-Object { $_ -notin $catalogFamilies })
+if ($unknownFamilies.Count -gt 0) { throw "Unknown garment families: $($unknownFamilies -join ', ')" }
+$familyPattern = [string]::Join('|', @($families | ForEach-Object { [regex]::Escape([string]$_) }))
 $catalogText = Get-Content -Raw -LiteralPath $CatalogPath
 $assetPaths = New-Object System.Collections.Generic.List[string]
-$seedMatches = [regex]::Matches($catalogText, "const (?<garment>suit|shirt|pant|panjabi)Seeds: CategorySeed\[\] = \[(?<body>.*?)\];", [System.Text.RegularExpressions.RegexOptions]::Singleline)
+$seedMatches = [regex]::Matches($catalogText, "const (?<garment>$familyPattern)Seeds: CategorySeed\[\] = \[(?<body>.*?)\];", [System.Text.RegularExpressions.RegexOptions]::Singleline)
 
 foreach ($seedMatch in $seedMatches) {
   $garment = $seedMatch.Groups['garment'].Value
@@ -262,12 +334,21 @@ foreach ($seedMatch in $seedMatches) {
 
     foreach ($optionMatch in $optionMatches) {
       $optionKey = Get-KeyFromLabel $optionMatch.Groups['option'].Value
-      $assetPaths.Add("design-assets/$garment/$assetFolder/$optionKey.jpg")
+      $categoryOverride = $manifest.pathOverrides.PSObject.Properties[$folderKey]
+      $optionOverride = if ($null -ne $categoryOverride) { $categoryOverride.Value.PSObject.Properties[$optionKey] } else { $null }
+      if ($null -ne $optionOverride -and -not [string]::IsNullOrWhiteSpace([string]$optionOverride.Value)) {
+        $assetPaths.Add(([string]$optionOverride.Value).TrimStart('/'))
+        continue
+      }
+
+      $fileStem = if ($fileNameStyles[$garment] -eq 'kebab') { Get-AssetSlug $optionKey } else { $optionKey }
+      $assetPaths.Add("design-assets/$garment/$assetFolder/$fileStem.jpg")
     }
   }
 }
 
 $uniqueAssetPaths = @($assetPaths | Sort-Object -Unique)
+$generatedCount = 0
 foreach ($assetPath in $uniqueAssetPaths) {
   $parts = $assetPath -split '/'
   if ($parts.Length -ne 4) { continue }
@@ -275,7 +356,9 @@ foreach ($assetPath in $uniqueAssetPaths) {
   $category = $parts[2]
   $option = [System.IO.Path]::GetFileNameWithoutExtension($parts[3])
   $targetPath = Join-Path $PublicRoot ($assetPath -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+  if ((Test-Path -LiteralPath $targetPath) -and -not $Overwrite) { continue }
   New-DesignAsset $targetPath $garment $category $option
+  $generatedCount++
 }
 
-Write-Host "Generated $($uniqueAssetPaths.Count) design assets."
+Write-Host "Generated $generatedCount missing design assets. Catalog assets checked: $($uniqueAssetPaths.Count)."

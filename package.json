@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
+    "check:design-assets": "node scripts/check-design-assets.mjs",
     "test:watch": "vitest",
     "test:e2e": "playwright test"
   },

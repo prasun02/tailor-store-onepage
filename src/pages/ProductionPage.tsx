@@ -58,7 +58,7 @@ export function ProductionPage() {
           <label className="relative block">
             <span className="sr-only">Search production</span>
             <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search token, mobile, customer, garment" className="w-full border border-slate-300 pl-8 pr-3 text-sm" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search token, customer ID/mobile, name, garment" className="w-full border border-slate-300 pl-8 pr-3 text-sm" />
           </label>
           <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as ProductionStatus | 'all')} className="border border-slate-300 px-2 text-sm" aria-label="Production status filter">
             <option value="all">All production statuses</option>

@@ -14,7 +14,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { useId, useState, type ChangeEvent, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { appBrand } from '../app/brand';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -80,15 +80,9 @@ import { canAssignWorkers, canCreateOrders } from '../utils/authorization';
 import { cn } from '../utils/cn';
 import { formatCurrency, formatDate } from '../utils/format';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { useAuth } from '../features/auth/authContext';
 
-const steps = [
-  'Customer Info',
-  'Garment + Design Model',
-  'Design Details',
-  'Measurement + Fabric',
-  'Payment + Delivery',
-  'Preview + Confirm',
-];
+const steps = ['Garment Selection', 'Measurement', 'Notes & Design', 'Contact Details', 'Payment & Delivery', 'Preview', 'Confirm'];
 
 type CustomerDraft = {
   name: string;
@@ -108,19 +102,12 @@ const emptyCustomerDraft: CustomerDraft = {
   notes: '',
 };
 
-function draftKey(shopId: string | null) {
-  return `tailor-store-manager:new-order-draft:${shopId ?? 'unknown-shop'}`;
+function draftKey(shopId: string | null, userId: string | null) {
+  return `tailor-store-manager:new-order-draft:${shopId ?? 'unknown-shop'}:${userId ?? 'unknown-user'}:current`;
 }
 
 function newOrderItem(unit: MeasurementUnit): OrderItemFormValues {
   return { ...emptyOrderItem(), measurementMode: 'new', measurementUnit: unit };
-}
-
-function actionLabelForStep(stepIndex: number): string {
-  if (stepIndex === 1) return 'Customize Design Details';
-  if (stepIndex === 2) return 'Continue to Measurement';
-  if (stepIndex === 4) return 'Review Preview';
-  return 'Continue';
 }
 
 function isValidEmail(value: string): boolean {
@@ -129,6 +116,7 @@ function isValidEmail(value: string): boolean {
 
 export function NewOrderPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { currentRole, currentShop, currentShopId } = useShop();
   const canCreate = canCreateOrders(currentRole);
   const canAssign = canAssignWorkers(currentRole);
@@ -144,6 +132,9 @@ export function NewOrderPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [flowError, setFlowError] = useState('');
   const [shouldPrintAfterCreate, setShouldPrintAfterCreate] = useState(false);
+  const [draftStatus, setDraftStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
+  const [draftReady, setDraftReady] = useState(false);
+  const sectionRefs = useRef<Record<number, HTMLElement | null>>({});
   const [uploadingFabricItemIds, setUploadingFabricItemIds] = useState<Set<string>>(() => new Set());
   const debouncedSearch = useDebouncedValue(search, 300);
   const contextQuery = useOrderWizardContext(currentShopId);
@@ -163,6 +154,35 @@ export function NewOrderPage() {
   const selectedCustomerText = selectedCustomer
     ? `${selectedCustomer.name} (${selectedCustomer.customer_code})${selectedCustomer.phone ? ` - ${selectedCustomer.phone}` : ''}`
     : '';
+
+  useEffect(() => {
+    if (!currentShopId || !user?.id || draftReady) return;
+    const rawDraft = window.localStorage.getItem(draftKey(currentShopId, user.id));
+    if (rawDraft && window.confirm('Continue your previous order draft?')) {
+      try {
+        const parsed = JSON.parse(rawDraft) as { values?: OrderWizardValues; customerDraft?: CustomerDraft; selectedCustomer?: Customer | CustomerListItem | null };
+        window.setTimeout(() => {
+          if (parsed.values) setValues(parsed.values);
+          if (parsed.customerDraft) setCustomerDraft(parsed.customerDraft);
+          if (parsed.selectedCustomer) setSelectedCustomer(parsed.selectedCustomer);
+        }, 0);
+      } catch {
+        window.localStorage.removeItem(draftKey(currentShopId, user.id));
+      }
+    }
+    window.setTimeout(() => setDraftReady(true), 0);
+  }, [currentShopId, draftReady, user?.id]);
+
+  useEffect(() => {
+    if (!currentShopId || !user?.id || !draftReady) return;
+    const statusTimer = window.setTimeout(() => setDraftStatus('unsaved'), 0);
+    const timer = window.setTimeout(() => {
+      setDraftStatus('saving');
+      window.localStorage.setItem(draftKey(currentShopId, user.id), JSON.stringify({ values, customerDraft, selectedCustomer }));
+      setDraftStatus('saved');
+    }, 500);
+    return () => { window.clearTimeout(statusTimer); window.clearTimeout(timer); };
+  }, [currentShopId, customerDraft, draftReady, selectedCustomer, user?.id, values]);
 
   if (!canCreate) {
     return <EmptyState icon={ShieldAlert} title="Order creation is restricted" message="Only owners, managers, and staff can create orders." />;
@@ -292,26 +312,16 @@ export function NewOrderPage() {
     return nextErrors;
   }
 
-  function validateStep(targetStep = step) {
-    const nextErrors = collectStepErrors(targetStep);
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  }
-
-  function continueToNextStep() {
-    if (!validateStep()) return;
-    setStep((current) => Math.min(current + 1, steps.length - 1));
-  }
-
   function saveBrowserDraft() {
-    if (!currentShopId) return;
-    window.localStorage.setItem(draftKey(currentShopId), JSON.stringify({ values, customerDraft }));
+    if (!currentShopId || !user?.id) return;
+    window.localStorage.setItem(draftKey(currentShopId, user.id), JSON.stringify({ values, customerDraft, selectedCustomer }));
+    setDraftStatus('saved');
     setFlowError('');
   }
 
   function loadBrowserDraft() {
-    if (!currentShopId) return;
-    const rawDraft = window.localStorage.getItem(draftKey(currentShopId));
+    if (!currentShopId || !user?.id) return;
+    const rawDraft = window.localStorage.getItem(draftKey(currentShopId, user.id));
 
     if (!rawDraft) {
       setFlowError('No browser draft found for this shop.');
@@ -319,14 +329,35 @@ export function NewOrderPage() {
     }
 
     try {
-      const parsed = JSON.parse(rawDraft) as { values?: OrderWizardValues; customerDraft?: CustomerDraft };
+      const parsed = JSON.parse(rawDraft) as { values?: OrderWizardValues; customerDraft?: CustomerDraft; selectedCustomer?: Customer | CustomerListItem | null };
       if (parsed.values) setValues(parsed.values);
       if (parsed.customerDraft) setCustomerDraft(parsed.customerDraft);
+      setSelectedCustomer(parsed.selectedCustomer ?? null);
       setFlowError('');
     } catch {
-      window.localStorage.removeItem(draftKey(currentShopId));
+      window.localStorage.removeItem(draftKey(currentShopId, user.id));
       setFlowError('Saved draft could not be restored.');
     }
+  }
+
+  function clearBrowserDraft() {
+    if (!currentShopId || !user?.id) return;
+    window.localStorage.removeItem(draftKey(currentShopId, user.id));
+    setDraftStatus('saved');
+    setFlowError('');
+  }
+
+  function goToSection(index: number) {
+    setStep(index);
+    sectionRefs.current[index]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function advanceFromSection(sectionIndex: number) {
+    const validationStepBySection = [1, 3, 2, 0, 4] as const;
+    const validationStep = validationStepBySection[sectionIndex];
+    const nextErrors = validationStep === undefined ? {} : collectStepErrors(validationStep);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length === 0) goToSection(Math.min(sectionIndex + 1, steps.length - 1));
   }
 
   async function resolveCustomerId() {
@@ -366,7 +397,8 @@ export function NewOrderPage() {
 
     if (firstInvalidStep) {
       setErrors(mergedErrors);
-      setStep(firstInvalidStep.index);
+      const sectionByValidationStep = [3, 0, 2, 1, 4] as const;
+      goToSection(sectionByValidationStep[firstInvalidStep.index]);
       setShouldPrintAfterCreate(false);
       return;
     }
@@ -462,7 +494,7 @@ export function NewOrderPage() {
 
       if (printAfterCreate) successParams.set('print', 'customer-token');
       successParams.set('sms', smsStatus);
-      window.localStorage.removeItem(draftKey(currentShopId));
+      if (user?.id) window.localStorage.removeItem(draftKey(currentShopId, user.id));
       navigate(`/orders/${result.order.id}/success?${successParams.toString()}`);
     } catch (error) {
       setFlowError(error instanceof Error ? error.message : 'Order could not be confirmed.');
@@ -473,14 +505,14 @@ export function NewOrderPage() {
 
   return (
     <div className="min-w-0 space-y-3" data-testid="compact-order-workspace" data-agreement-stage={step === 5 ? 'true' : undefined}>
-      <header className="no-print border border-slate-300 bg-slate-50 px-3 py-2" data-testid="new-order-software-toolbar">
+      <header className="no-print sticky top-0 z-20 border border-slate-300 bg-slate-50/95 px-3 py-2 backdrop-blur" data-testid="new-order-software-toolbar">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h1 className="text-lg font-semibold text-slate-950">New Order</h1>
-              <p className="text-xs font-semibold uppercase text-slate-500" aria-live="polite">Section {step + 1} of {steps.length}</p>
+              <p className="text-xs font-semibold uppercase text-slate-500" aria-live="polite">One-page order entry · {draftStatus === 'saved' ? 'Draft saved' : draftStatus === 'saving' ? 'Saving...' : 'Unsaved changes'}</p>
             </div>
-            <p className="text-sm font-semibold text-brand-800">{steps[step]}</p>
+            <p className="text-sm font-semibold text-brand-800">Active: {steps[step]}</p>
             {selectedCustomer ? <p className="mt-0.5 truncate text-xs text-slate-600">Selected: {selectedCustomerText}</p> : null}
           </div>
           <button
@@ -496,27 +528,22 @@ export function NewOrderPage() {
         </div>
       </header>
 
-      <section className="min-w-0 border border-slate-300 bg-white p-3" data-testid="compact-order-panel">
-        {step === 0 ? (
-          <CustomerStep
-            search={search}
-            setSearch={setSearch}
-            selectedCustomer={selectedCustomer}
-            searchResults={customerSearchQuery.data?.customers ?? []}
-            isSearching={customerSearchQuery.isFetching}
-            customerDraft={customerDraft}
-            setCustomerDraft={setCustomerDraft}
-            duplicateCustomer={duplicateQuery.data}
-            errors={errors}
-            onSelectCustomer={selectCustomer}
-            onClearSelected={() => {
-              setSelectedCustomer(null);
-              setValues((current) => ({ ...current, customerId: '' }));
-            }}
-          />
-        ) : null}
+      <nav className="no-print flex gap-1 overflow-x-auto border border-slate-300 bg-white p-1" aria-label="Order sections">
+        {steps.map((label, index) => <button key={label} type="button" onClick={() => goToSection(index)} className={cn('shrink-0 border px-2.5 py-1.5 text-xs font-semibold', step === index ? 'border-brand-700 bg-brand-700 text-white' : 'border-slate-200 bg-slate-50 text-slate-700')}>{index + 1}. {label}</button>)}
+      </nav>
 
-        {step === 1 ? (
+      <main
+        className="space-y-3"
+        data-testid="one-page-order-entry"
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' || event.target instanceof HTMLTextAreaElement || !(event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) return;
+          event.preventDefault();
+          const section = event.target.closest<HTMLElement>('[data-order-section-index]');
+          const sectionIndex = Number(section?.dataset.orderSectionIndex);
+          if (Number.isInteger(sectionIndex)) advanceFromSection(sectionIndex);
+        }}
+      >
+        <OrderSection number={1} title="Garment Selection" active={step === 0} sectionRef={(node) => { sectionRefs.current[0] = node; }}>
           <div className="space-y-4">
             <GarmentDesignStep
               items={values.items}
@@ -533,20 +560,11 @@ export function NewOrderPage() {
               errors={errors}
               onChooseModel={chooseGarmentDesignModel}
             />
+            <SectionNext label="Next: Measurement" onClick={() => advanceFromSection(0)} />
           </div>
-        ) : null}
+        </OrderSection>
 
-        {step === 2 ? (
-          <DesignSelectionStep
-            items={values.items}
-            garments={contextQuery.data.garments}
-            errors={errors}
-            onUpdateItem={updateItem}
-            onContinueToMeasurement={() => setStep(3)}
-          />
-        ) : null}
-
-        {step === 3 ? (
+        <OrderSection number={2} title="Measurement" active={step === 1} sectionRef={(node) => { sectionRefs.current[1] = node; }}>
           <MeasurementFabricStep
             customerId={values.customerId}
             items={values.items}
@@ -557,9 +575,39 @@ export function NewOrderPage() {
             onFabricUploadStateChange={setFabricUploadState}
             errors={errors}
           />
-        ) : null}
+          <SectionNext label="Next: Notes & Design" onClick={() => advanceFromSection(1)} />
+        </OrderSection>
 
-        {step === 4 ? (
+        <OrderSection number={3} title="Important Notes + Customize Design Details" active={step === 2} sectionRef={(node) => { sectionRefs.current[2] = node; }}>
+          <div className="grid gap-3 lg:grid-cols-2" data-testid="notes-design-columns">
+            <div className="software-panel p-3">
+              <h3 className="software-panel-title -mx-3 -mt-3 mb-3">Important Notes</h3>
+              {values.items.map((item, index) => <TextAreaField key={item.id} label={`Item ${index + 1} important notes`} placeholder="Write special instruction, fitting note, fabric note, customer request, worker instruction" value={item.specialInstructions ?? ''} onChange={(event) => updateItem(item.id, { specialInstructions: event.target.value })} />)}
+            </div>
+            <DesignSelectionStep
+            items={values.items}
+            garments={contextQuery.data.garments}
+            errors={errors}
+            onUpdateItem={updateItem}
+            onContinueToMeasurement={() => goToSection(3)}
+            />
+          </div>
+          <SectionNext label="Next: Contact Details" onClick={() => advanceFromSection(2)} />
+        </OrderSection>
+
+        <OrderSection number={4} title="Contact Details" active={step === 3} sectionRef={(node) => { sectionRefs.current[3] = node; }}>
+          <CustomerStep
+            search={search} setSearch={setSearch} selectedCustomer={selectedCustomer}
+            searchResults={customerSearchQuery.data?.customers ?? []} isSearching={customerSearchQuery.isFetching}
+            customerDraft={customerDraft} setCustomerDraft={setCustomerDraft} duplicateCustomer={duplicateQuery.data}
+            errors={errors} onSelectCustomer={selectCustomer}
+            onClearSelected={() => { setSelectedCustomer(null); setValues((current) => ({ ...current, customerId: '' })); }}
+          />
+          <p className="mt-2 text-sm font-semibold text-brand-800">Customer ID: {customerDraft.phone || '01XXXXXXXXX'}</p>
+          <SectionNext label="Next: Payment & Delivery" onClick={() => advanceFromSection(3)} />
+        </OrderSection>
+
+        <OrderSection number={5} title="Payment + Delivery" active={step === 4} sectionRef={(node) => { sectionRefs.current[4] = node; }}>
           <PaymentDeliveryStep
             values={values}
             garments={contextQuery.data.garments}
@@ -569,9 +617,10 @@ export function NewOrderPage() {
             onUpdateItem={updateItem}
             errors={errors}
           />
-        ) : null}
+          <SectionNext label="Next: Preview" onClick={() => advanceFromSection(4)} />
+        </OrderSection>
 
-        {step === 5 ? (
+        <OrderSection number={6} title="Preview" active={step === 5} sectionRef={(node) => { sectionRefs.current[5] = node; }}>
           <FinalPreviewStep
             values={values}
             customerDraft={customerDraft}
@@ -582,9 +631,17 @@ export function NewOrderPage() {
             totalValue={totalValue}
             dueValue={dueValue}
           />
-        ) : null}
+          <SectionNext label="Next: Confirm Order" onClick={() => advanceFromSection(5)} />
+        </OrderSection>
 
-      </section>
+        <OrderSection number={7} title="Confirm Order" active={step === 6} sectionRef={(node) => { sectionRefs.current[6] = node; }}>
+          <p className="text-sm text-slate-600">Confirm after reviewing every section. Your customer, order, immutable measurement/design snapshots, payment, and initial production status will be created securely.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" disabled={createOrder.isPending || createCustomer.isPending || updateCustomer.isPending} onClick={() => void confirmOrder(false)} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm bg-brand-600 px-4 text-sm font-semibold text-white disabled:opacity-50"><CheckCircle2 className="h-4 w-4" />Confirm Order</button>
+            <button type="button" disabled={createOrder.isPending || createCustomer.isPending || updateCustomer.isPending} onClick={() => void confirmOrder(true)} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border border-brand-600 bg-white px-4 text-sm font-semibold text-brand-700 disabled:opacity-50"><ReceiptText className="h-4 w-4" />{shouldPrintAfterCreate ? 'Preparing Token' : 'Confirm and Print Token'}</button>
+          </div>
+        </OrderSection>
+      </main>
 
       {flowError || createOrder.error || createCustomer.error || updateCustomer.error ? (
         <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">
@@ -593,15 +650,7 @@ export function NewOrderPage() {
       ) : null}
 
       <div className="no-print flex flex-col gap-2 border border-slate-300 bg-slate-50 p-2.5 sm:flex-row sm:items-center sm:justify-between" data-testid="order-action-bar">
-        <button
-          type="button"
-          disabled={step === 0}
-          onClick={() => setStep((current) => Math.max(current - 1, 0))}
-          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border border-brand-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-          Back
-        </button>
+        <p className="text-xs font-semibold text-slate-600">All sections remain editable on this page.</p>
         <div className="flex flex-col gap-2 sm:flex-row">
           <button
             type="button"
@@ -618,41 +667,27 @@ export function NewOrderPage() {
           >
             Load Draft
           </button>
-          {step < steps.length - 1 ? (
-            <button
-              type="button"
-              onClick={continueToNextStep}
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
-            >
-              {actionLabelForStep(step)}
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </button>
-          ) : (
-            <>
-              <button
-                type="button"
-                disabled={createOrder.isPending || createCustomer.isPending || updateCustomer.isPending}
-                onClick={() => void confirmOrder(false)}
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
-              >
-                <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
-                Confirm Order
-              </button>
-              <button
-                type="button"
-                disabled={createOrder.isPending || createCustomer.isPending || updateCustomer.isPending}
-                onClick={() => void confirmOrder(true)}
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border border-brand-600 bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50"
-              >
-                <ReceiptText aria-hidden="true" className="h-4 w-4" />
-                {shouldPrintAfterCreate ? 'Preparing Token' : 'Confirm and Print Token'}
-              </button>
-            </>
-          )}
+          <button type="button" onClick={clearBrowserDraft} className="inline-flex min-h-9 items-center justify-center rounded-sm border border-red-200 bg-white px-4 text-sm font-semibold text-red-700 hover:bg-red-50">Clear Draft</button>
         </div>
       </div>
     </div>
   );
+}
+
+function OrderSection({ number, title, active, sectionRef, children }: { number: number; title: string; active: boolean; sectionRef: (node: HTMLElement | null) => void; children: ReactNode }) {
+  return (
+    <section ref={sectionRef} id={`order-section-${number}`} data-order-section-index={number - 1} tabIndex={-1} className={cn('scroll-mt-24 border bg-white', active ? 'border-brand-600 shadow-sm' : 'border-slate-300')} data-testid={`order-section-${number}`}>
+      <div className="flex items-center justify-between border-b border-slate-300 bg-slate-100 px-3 py-2">
+        <h2 className="text-sm font-semibold text-slate-900"><span className="mr-2 inline-flex h-6 min-w-6 items-center justify-center bg-brand-800 px-1 text-xs text-white">{number}</span>{title}</h2>
+        <span className="text-xs font-semibold text-slate-500">{active ? 'Current section' : 'Editable'}</span>
+      </div>
+      <div className="p-3">{children}</div>
+    </section>
+  );
+}
+
+function SectionNext({ label, onClick }: { label: string; onClick: () => void }) {
+  return <div className="mt-3 flex justify-end"><button type="button" onClick={onClick} className="inline-flex min-h-9 items-center gap-1.5 rounded-sm bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">{label}<ArrowRight aria-hidden="true" className="h-4 w-4" /></button></div>;
 }
 
 export function CustomerStep({

@@ -31,7 +31,7 @@ export function GlobalOrderSearch() {
           onChange={(event) => setSearch(event.target.value)}
           onFocus={() => setIsFocused(true)}
           onBlur={() => window.setTimeout(() => setIsFocused(false), 150)}
-          placeholder="Search token, customer, mobile, order no"
+          placeholder="Search token, customer ID/mobile, name, order no"
           className="h-8 min-h-8 w-full border border-white/25 bg-white/10 pl-8 pr-8 text-xs text-white placeholder:text-brand-100 focus:border-white/60 focus:bg-white/15 focus:outline-none"
           aria-label="Global order search"
           autoComplete="off"

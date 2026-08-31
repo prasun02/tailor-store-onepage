@@ -124,13 +124,13 @@ const detail: OrderDetail = {
 };
 
 describe('print copies', () => {
-  it('renders a one-page A4 customer agreement with customer, design, measurements, payment, delivery, and signatures', () => {
+  it('renders a one-page A4 customer token with design, payment, and delivery but no measurements', () => {
     render(<CustomerTokenPrint detail={detail} shop={shop} />);
 
     expect(screen.getByTestId('customer-token-copy')).toBeInTheDocument();
     expect(screen.getByTestId('customer-token-copy')).toHaveAttribute('data-a4-page-count', '1');
     expect(screen.getByText('Customer Agreement / Order Sheet')).toBeInTheDocument();
-    expect(screen.getByText('Garment, Design & Measurement Agreement')).toBeInTheDocument();
+    expect(screen.getByText('Garment & Design Summary')).toBeInTheDocument();
     expect(screen.getByText('Delivery Agreement')).toBeInTheDocument();
     expect(screen.getByText('Customer Signature')).toBeInTheDocument();
     expect(screen.getByText('Staff Signature')).toBeInTheDocument();
@@ -143,7 +143,8 @@ describe('print copies', () => {
     expect(screen.getByText('Total Amount')).toBeInTheDocument();
     expect(screen.getByText('Advance Paid')).toBeInTheDocument();
     expect(screen.getByText('Due Amount')).toBeInTheDocument();
-    expect(screen.getByText('Chest: 44 in · Length: 29 in · Waist: 34 in')).toBeInTheDocument();
+    expect(screen.queryByText(/Chest/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/44 in/)).not.toBeInTheDocument();
     expect(screen.getByText(/Classic Formal Shirt: Spread Collar/)).toBeInTheDocument();
     expect(screen.queryByText('Full sleeve')).not.toBeInTheDocument();
     expect(screen.getByText(/Instruction: Use white buttons/)).toBeInTheDocument();
@@ -258,6 +259,5 @@ describe('print copies', () => {
     expect(screen.getByText('Skipped')).toBeInTheDocument();
   });
 });
-
 
 

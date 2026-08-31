@@ -38,19 +38,24 @@ describe('compact software workspace contract', () => {
     expect(css).toContain('.software-form-grid');
   });
 
-  it('keeps the New Order workspace as six named software sections', () => {
+  it('keeps the New Order workspace as one page with seven named software sections', () => {
     const source = readFileSync(join(process.cwd(), 'src/pages/NewOrderPage.tsx'), 'utf8');
     [
-      'Customer Info',
-      'Garment + Design Model',
-      'Design Details',
-      'Measurement + Fabric',
-      'Payment + Delivery',
-      'Preview + Confirm',
+      'Garment Selection',
+      'Measurement',
+      'Notes & Design',
+      'Contact Details',
+      'Payment & Delivery',
+      'Preview',
+      'Confirm',
     ].forEach((section) => expect(source).toContain(`'${section}'`));
     expect(source).toContain('data-testid="new-order-software-toolbar"');
-    expect(source).toContain('data-testid="compact-order-panel"');
+    expect(source).toContain('data-testid="one-page-order-entry"');
+    expect(source).toContain('data-testid={`order-section-${number}`}');
+    expect(source).toContain('data-testid="notes-design-columns"');
     expect(source).toContain('data-testid="order-action-bar"');
+    expect(source).toContain('Customer ID:');
+    expect(source).toContain('Clear Draft');
     expect(source).toContain('Customer Details');
     expect(source).toContain('Item Details');
     expect(source).toContain('Payment & Delivery');

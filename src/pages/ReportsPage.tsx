@@ -35,11 +35,17 @@ export function ReportsPage() {
   const [period, setPeriod] = useState<PeriodKey>('monthly');
   const [customFrom, setCustomFrom] = useState(format(startOfMonth(today), 'yyyy-MM-dd'));
   const [customTo, setCustomTo] = useState(format(today, 'yyyy-MM-dd'));
+  const [customerSearch, setCustomerSearch] = useState('');
   const range = reportDateRange(period, customFrom, customTo, today);
-  const ordersQuery = useOrders(currentShopId, { orderDateFrom: range.from, orderDateTo: range.to, page: 1, pageSize: 200 });
+  const ordersQuery = useOrders(currentShopId, { orderDateFrom: range.from, orderDateTo: range.to, search: customerSearch, page: 1, pageSize: 200 });
   const productionQuery = useProductionItems(currentShopId, { statuses: productionReportStatuses, limit: 200 });
   const orders = useMemo(() => ordersQuery.data?.orders ?? [], [ordersQuery.data]);
-  const productionItems = useMemo(() => productionQuery.data ?? [], [productionQuery.data]);
+  const productionItems = useMemo(() => {
+    const items = productionQuery.data ?? [];
+    const term = customerSearch.trim().toLowerCase();
+    if (!term) return items;
+    return items.filter((item) => `${item.customer?.phone ?? ''} ${item.customer?.name ?? ''} ${item.order?.order_number ?? ''}`.toLowerCase().includes(term));
+  }, [customerSearch, productionQuery.data]);
   const report = useMemo(() => buildReport(reportKey, orders, productionItems, range.from, range.to), [orders, productionItems, range.from, range.to, reportKey]);
   const selectedReport = reportOptions.find((option) => option.key === reportKey) ?? reportOptions[0];
   const totalSales = orders.reduce((sum, order) => sum + Number(order.total_amount), 0);
@@ -63,7 +69,7 @@ export function ReportsPage() {
       </header>
 
       <section className="software-panel p-3 no-print" aria-label="Report filters">
-        <div className="grid gap-2 lg:grid-cols-[18rem_minmax(0,1fr)_auto] lg:items-end">
+        <div className="grid gap-2 lg:grid-cols-[18rem_minmax(0,1fr)_18rem_auto] lg:items-end">
           <label className="text-xs font-semibold text-slate-700">Report
             <select value={reportKey} onChange={(event) => setReportKey(event.target.value as ReportKey)} className="mt-1 block w-full border border-slate-300 px-2 text-sm">
               {reportOptions.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
@@ -75,6 +81,9 @@ export function ReportsPage() {
               {(['daily', 'weekly', 'monthly', 'yearly', 'custom'] as PeriodKey[]).map((option) => <button key={option} type="button" aria-pressed={period === option} onClick={() => setPeriod(option)} className={period === option ? 'min-h-8 border border-brand-700 bg-brand-700 px-3 text-xs font-semibold capitalize text-white' : 'min-h-8 border border-slate-300 bg-white px-3 text-xs font-semibold capitalize text-slate-700 hover:bg-slate-50'}>{option}</button>)}
             </div>
           </div>
+          <label className="text-xs font-semibold text-slate-700">Customer ID / Mobile
+            <input value={customerSearch} onChange={(event) => setCustomerSearch(event.target.value)} placeholder="01XXXXXXXXX or customer name" className="mt-1 block w-full border border-slate-300 px-2 text-sm" />
+          </label>
           <div className="flex flex-wrap gap-1.5">
             <button type="button" onClick={exportReport} disabled={report.rows.length === 0} className="inline-flex min-h-8 items-center gap-1.5 bg-brand-700 px-3 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-50"><Download aria-hidden="true" className="h-4 w-4" />Export CSV</button>
             <button type="button" disabled title="Excel export can be added when a spreadsheet package is approved." className="inline-flex min-h-8 items-center border border-slate-300 px-3 text-xs font-semibold text-slate-500 opacity-70">Excel (future)</button>

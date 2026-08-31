@@ -5,8 +5,6 @@ import { PrintImageThumb } from './PrintImageThumb';
 import {
   completedPaymentTotal,
   designForPrint,
-  recordFromPrintValue,
-  snapshotEntries,
   withShopBrandDefaults,
   type ShopBrand,
 } from './printModel';
@@ -50,13 +48,12 @@ export function CustomerTokenPrint({ detail, shop }: CustomerTokenPrintProps) {
       </section>
 
       <section className="print-section" aria-labelledby="customer-agreement-garments">
-        <h2 id="customer-agreement-garments" className="print-section-title">Garment, Design & Measurement Agreement</h2>
+        <h2 id="customer-agreement-garments" className="print-section-title">Garment & Design Summary</h2>
         <table className="print-table print-agreement-table">
           <thead>
             <tr>
               <th>Garment / Delivery</th>
               <th>Design Selection</th>
-              <th>Important Measurements</th>
               <th>Reference Images</th>
             </tr>
           </thead>
@@ -68,7 +65,6 @@ export function CustomerTokenPrint({ detail, shop }: CustomerTokenPrintProps) {
               const designSummary = design.summary === 'No design details selected'
                 ? modelLabel
                 : `${modelLabel}: ${design.summary}`;
-              const measurements = snapshotEntries(recordFromPrintValue(item.measurement_snapshot)).slice(0, 8);
 
               return (
                 <tr key={item.id}>
@@ -79,11 +75,6 @@ export function CustomerTokenPrint({ detail, shop }: CustomerTokenPrintProps) {
                     {item.special_instructions ? <span className="print-cell-line">Instruction: {item.special_instructions}</span> : null}
                   </td>
                   <td>{designSummary}</td>
-                  <td>
-                    {measurements.length > 0
-                      ? measurements.map((entry) => `${entry.label}: ${entry.value}`).join(' · ')
-                      : 'No measurement snapshot'}
-                  </td>
                   <td>
                     <div className="print-image-row">
                       <PrintImageThumb src={design.designImageUrl} label="Design" compact />
@@ -112,7 +103,7 @@ export function CustomerTokenPrint({ detail, shop }: CustomerTokenPrintProps) {
           <div className="print-note-box">
             <p><strong>Committed delivery:</strong> {formatDate(order.delivery_date)}</p>
             <p className="print-cell-line"><strong>Balance due:</strong> {formatCurrency(financial.dueAmount)} at or before delivery.</p>
-            <p className="print-cell-line">Measurements, design selections, fabric references, prices, and dates shown above are accepted for this tailoring order.</p>
+            <p className="print-cell-line">Design selections, fabric references, prices, and dates shown above are accepted for this tailoring order.</p>
           </div>
         </section>
       </div>

@@ -71,7 +71,7 @@ export function OrdersPage() {
         <div className="grid gap-3 lg:grid-cols-[1.5fr_repeat(5,minmax(0,1fr))]">
           <label className="relative block">
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input value={search} onChange={(event) => { setSearch(event.target.value); resetPage(); }} placeholder="Order number, customer, phone" className="min-h-11 w-full rounded-lg border border-slate-300 pl-10 pr-3 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100" />
+            <input value={search} onChange={(event) => { setSearch(event.target.value); resetPage(); }} placeholder="Search token, customer ID/mobile, name, order no" className="min-h-11 w-full rounded-lg border border-slate-300 pl-10 pr-3 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100" />
           </label>
           <input aria-label="Delivery date" type="date" value={deliveryDate} onChange={(event) => { setDeliveryDate(event.target.value); resetPage(); }} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100" />
           <select aria-label="Order status" value={status} onChange={(event) => { setStatus(toOrderStatusFilter(event.target.value)); resetPage(); }} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100">

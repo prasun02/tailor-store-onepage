@@ -7,7 +7,7 @@ describe('appNavigation', () => {
       'Home',
       'New Order',
       'Ready Product',
-      'Total Customers',
+      'Customers',
       'Orders',
       'Production',
       'Payments',
@@ -38,7 +38,7 @@ describe('appNavigation', () => {
       'Home',
       'New Order',
       'Ready Product',
-      'Total Customers',
+      'Customers',
       'Orders',
       'Production',
       'Payments',
@@ -53,7 +53,7 @@ describe('appNavigation', () => {
       'Home',
       'New Order',
       'Ready Product',
-      'Total Customers',
+      'Customers',
       'Orders',
       'Production',
       'Payments',
@@ -67,5 +67,9 @@ describe('appNavigation', () => {
       'Ready Product',
       'Production',
     ]);
+  });
+
+  it('does not use the dashboard count label in the sidebar', () => {
+    expect(appNavigation.map((item) => item.label)).not.toContain('Total Customers');
   });
 });

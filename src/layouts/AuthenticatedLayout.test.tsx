@@ -89,7 +89,7 @@ describe('AuthenticatedLayout branding', () => {
     expect(screen.getAllByRole('link', { name: /^home$/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /new order/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /ready product/i }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('link', { name: /total customers/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^customers$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^orders$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /payments/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /reports/i })).not.toBeInTheDocument();
@@ -97,18 +97,19 @@ describe('AuthenticatedLayout branding', () => {
     expect(screen.queryByRole('link', { name: /dashboard/i })).not.toBeInTheDocument();
   });
 
-  it('shows Total Customers for owners and links it to the customer list', () => {
+  it('shows Customers for owners, links it to the customer list, and omits the dashboard count label', () => {
     renderLayout();
 
-    const customerLinks = screen.getAllByRole('link', { name: /total customers/i });
+    const customerLinks = screen.getAllByRole('link', { name: /^customers$/i });
     expect(customerLinks.length).toBeGreaterThan(0);
     expect(customerLinks[0]).toHaveAttribute('href', '/customers');
+    expect(screen.queryByRole('link', { name: /total customers/i })).not.toBeInTheDocument();
   });
 
-  it('marks Total Customers active for customer list and nested customer routes', () => {
-    renderLayout('/customers/customer-1');
+  it.each(['/customers', '/customers/customer-1'])('marks Customers active at %s', (path) => {
+    renderLayout(path);
 
-    for (const customerLink of screen.getAllByRole('link', { name: /total customers/i })) {
+    for (const customerLink of screen.getAllByRole('link', { name: /^customers$/i })) {
       expect(customerLink).toHaveClass('bg-white');
       expect(customerLink).toHaveAttribute('aria-current', 'page');
     }

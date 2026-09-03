@@ -37,9 +37,9 @@ export function CustomersPage() {
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
             <UsersRound aria-hidden="true" className="h-6 w-6" />
           </div>
-          <h1 className="text-2xl font-semibold text-slate-950">Total Customers</h1>
+          <h1 className="text-2xl font-semibold text-slate-950">Customers</h1>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
-            Search customer records by customer ID/mobile, name, phone, or customer code. Active customers are shown by default.
+            Search customer records by customer ID/mobile, name, phone, or customer code.
           </p>
         </div>
         {canCreate ? (
@@ -64,7 +64,7 @@ export function CustomersPage() {
                 setSearch(event.target.value);
                 setPage(1);
               }}
-              placeholder="Search name, phone, or code"
+              placeholder="Search customer ID/mobile, name, phone, or code"
               className="min-h-12 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-base text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
             />
           </label>

@@ -9,6 +9,7 @@ import {
   Scissors,
   Settings,
   Shirt,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 import type { ShopRole } from '../types/database';
@@ -36,6 +37,7 @@ export const appNavigation: NavigationItem[] = [
   { to: '/home', label: 'Home', icon: Home, allowedRoles: HOME_ROLES },
   { to: '/orders/new', label: 'New Order', icon: Scissors, allowedRoles: ORDER_ENTRY_ROLES },
   { to: '/token-search', label: 'Ready Product', icon: Search, allowedRoles: SEARCH_DELIVERY_ROLES },
+  { to: '/customers', label: 'Total Customers', icon: UsersRound, allowedRoles: BUSINESS_MANAGEMENT_ROLES },
   { to: '/orders', label: 'Orders', icon: ClipboardList, allowedRoles: BUSINESS_MANAGEMENT_ROLES },
   { to: '/production', label: 'Production', icon: Shirt, allowedRoles: PRODUCTION_ROLES },
   { to: '/payments', label: 'Payments', icon: Banknote, allowedRoles: PAYMENT_ROLES },

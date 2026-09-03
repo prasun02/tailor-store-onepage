@@ -74,7 +74,8 @@ describe('DashboardPage', () => {
     render(<DashboardPage />, { wrapper: MemoryRouter });
 
     const summary = screen.getByRole('region', { name: 'Dashboard summary metrics' });
-    expect(within(summary).getAllByRole('button')).toHaveLength(8);
+    expect(within(summary).getAllByRole('button')).toHaveLength(7);
+    expect(within(summary).getByRole('link', { name: /Total Customers/i })).toHaveAttribute('href', '/customers');
     expect(within(summary).getByText('New Orders')).toBeInTheDocument();
     expect(within(summary).getByText('Today Delivery')).toBeInTheDocument();
     expect(within(summary).getByText('Ready Product')).toBeInTheDocument();

@@ -32,12 +32,10 @@ import { DesignOptionThumbnail } from '../features/design-selection/DesignOption
 import { designAssetCandidatesForOption } from '../features/design-selection/designAssetResolver';
 import { SelectedDesignSummary as SelectedDesignDetailsSummary } from '../features/design-selection/SelectedDesignSummary';
 import {
-  buildGarmentDesignModelSnapshot,
   designModelFromSnapshot,
   designSelectionEntriesFromSnapshot,
   designSummaryFromSnapshot,
   garmentDesignFamilyFromName,
-  hasDesignModelSelection,
   hasDesignSelections,
   styleValuesFromDesignSnapshot,
 } from '../features/design-selection/designSelectionUtils';
@@ -219,26 +217,6 @@ export function NewOrderPage() {
     }));
   }
 
-  function chooseGarmentDesignModel(item: OrderItemFormValues, garmentName: string, designModel: GarmentDesignModel) {
-    const designSnapshot = buildGarmentDesignModelSnapshot({ garmentName, designModel });
-    const allItemsHaveModels = values.items.every((entry) => (
-      entry.id === item.id || hasDesignModelSelection(entry.designSnapshot)
-    ));
-
-    updateItem(item.id, {
-      designId: '',
-      designSnapshot,
-      previewSummary: {},
-      designReferenceUrl: '',
-      previewVideoUrl: '',
-      styleValues: styleValuesFromDesignSnapshot(designSnapshot),
-      measurementValues: {},
-    });
-    if (allItemsHaveModels) {
-      setStep(2);
-    }
-  }
-
   function setFabricUploadState(itemId: string, isUploading: boolean) {
     setUploadingFabricItemIds((current) => {
       const next = new Set(current);
@@ -276,7 +254,6 @@ export function NewOrderPage() {
     if (targetStep === 1) {
       values.items.forEach((item, index) => {
         if (!item.garmentTypeId) nextErrors[`items.${index}.garmentTypeId`] = 'Select a garment item.';
-        if (item.garmentTypeId && !hasDesignModelSelection(item.designSnapshot)) nextErrors[`items.${index}.designModel`] = 'Choose a garment design model.';
       });
     }
 
@@ -532,17 +509,7 @@ export function NewOrderPage() {
         {steps.map((label, index) => <button key={label} type="button" onClick={() => goToSection(index)} className={cn('shrink-0 border px-2.5 py-1.5 text-xs font-semibold', step === index ? 'border-brand-700 bg-brand-700 text-white' : 'border-slate-200 bg-slate-50 text-slate-700')}>{index + 1}. {label}</button>)}
       </nav>
 
-      <main
-        className="space-y-3"
-        data-testid="one-page-order-entry"
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter' || event.target instanceof HTMLTextAreaElement || !(event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) return;
-          event.preventDefault();
-          const section = event.target.closest<HTMLElement>('[data-order-section-index]');
-          const sectionIndex = Number(section?.dataset.orderSectionIndex);
-          if (Number.isInteger(sectionIndex)) advanceFromSection(sectionIndex);
-        }}
-      >
+      <main className="space-y-3" data-testid="one-page-order-entry">
         <OrderSection number={1} title="Garment Selection" active={step === 0} sectionRef={(node) => { sectionRefs.current[0] = node; }}>
           <div className="space-y-4">
             <GarmentDesignStep
@@ -553,12 +520,6 @@ export function NewOrderPage() {
               onRemoveItem={(itemId) => setValues((current) => ({ ...current, items: current.items.filter((item) => item.id !== itemId) }))}
               onUpdateItem={updateItem}
               errors={errors}
-            />
-            <GarmentDesignModelStep
-              items={values.items}
-              garments={contextQuery.data.garments}
-              errors={errors}
-              onChooseModel={chooseGarmentDesignModel}
             />
             <SectionNext label="Next: Measurement" onClick={() => advanceFromSection(0)} />
           </div>
@@ -573,6 +534,7 @@ export function NewOrderPage() {
             defaultUnit={defaultUnit}
             onUpdateItem={updateItem}
             onFabricUploadStateChange={setFabricUploadState}
+            onMeasurementComplete={() => goToSection(2)}
             errors={errors}
           />
           <SectionNext label="Next: Notes & Design" onClick={() => advanceFromSection(1)} />
@@ -1115,6 +1077,7 @@ export function MeasurementStep({
   measurements,
   defaultUnit,
   onUpdateItem,
+  onMeasurementComplete,
   errors,
 }: {
   customerId: string;
@@ -1123,6 +1086,7 @@ export function MeasurementStep({
   measurements: MeasurementSet[];
   defaultUnit: MeasurementUnit;
   onUpdateItem: (itemId: string, patch: Partial<OrderItemFormValues>) => void;
+  onMeasurementComplete?: () => void;
   errors: Record<string, string>;
 }) {
   const [activeItemIndex, setActiveItemIndex] = useState(0);
@@ -1144,6 +1108,7 @@ export function MeasurementStep({
         measurements={measurements}
         defaultUnit={defaultUnit}
         onUpdate={(patch) => onUpdateItem(item.id, patch)}
+        onMeasurementComplete={onMeasurementComplete}
         errors={errors}
       />
     </div>
@@ -1158,6 +1123,7 @@ function MeasurementItemEditor({
   measurements,
   defaultUnit,
   onUpdate,
+  onMeasurementComplete,
   errors,
 }: {
   item: OrderItemFormValues;
@@ -1167,6 +1133,7 @@ function MeasurementItemEditor({
   measurements: MeasurementSet[];
   defaultUnit: MeasurementUnit;
   onUpdate: (patch: Partial<OrderItemFormValues>) => void;
+  onMeasurementComplete?: () => void;
   errors: Record<string, string>;
 }) {
   const { currentShopId } = useShop();
@@ -1204,8 +1171,6 @@ function MeasurementItemEditor({
           {item.measurementMode === 'new' ? 'New measurement' : 'Previous measurement'}
         </span>
       </div>
-
-      <SelectedDesignDetailsSummary designSnapshot={recordFromUnknown(item.designSnapshot)} />
 
       <section className="rounded-md border border-slate-300 bg-slate-50 p-3">
         <div className="max-w-sm">
@@ -1284,6 +1249,7 @@ function MeasurementItemEditor({
             error={errors[`${itemErrorPrefix}.measurementValues`]}
             fieldErrors={Object.fromEntries(measurementFields.map((field) => [field.field_key, errors[`${itemErrorPrefix}.measurementValues.${field.field_key}`] ?? '']))}
             onUpdate={onUpdate}
+            onComplete={onMeasurementComplete}
           />
         )}
       </section>
@@ -1300,6 +1266,7 @@ function MeasurementFabricStep({
   defaultUnit,
   onUpdateItem,
   onFabricUploadStateChange,
+  onMeasurementComplete,
   errors,
 }: {
   customerId: string;
@@ -1309,6 +1276,7 @@ function MeasurementFabricStep({
   defaultUnit: MeasurementUnit;
   onUpdateItem: (itemId: string, patch: Partial<OrderItemFormValues>) => void;
   onFabricUploadStateChange: (itemId: string, isUploading: boolean) => void;
+  onMeasurementComplete?: () => void;
   errors: Record<string, string>;
 }) {
   const [activeItemIndex, setActiveItemIndex] = useState(0);
@@ -1332,6 +1300,7 @@ function MeasurementFabricStep({
         measurements={measurements}
         defaultUnit={defaultUnit}
         onUpdate={(patch) => onUpdateItem(item.id, patch)}
+        onMeasurementComplete={onMeasurementComplete}
         errors={errors}
       />
       <FabricReferenceItemEditor
@@ -1751,6 +1720,7 @@ function NewMeasurementEditor({
   error,
   fieldErrors,
   onUpdate,
+  onComplete,
 }: {
   item: OrderItemFormValues;
   garmentName: string;
@@ -1760,6 +1730,7 @@ function NewMeasurementEditor({
   error?: string;
   fieldErrors: Record<string, string>;
   onUpdate: (patch: Partial<OrderItemFormValues>) => void;
+  onComplete?: () => void;
 }) {
   const guidance = measurementGuidanceForDesignSelection(garmentName, designSnapshot, item.styleValues);
   const designModel = designModelFromSnapshot(designSnapshot);
@@ -1768,7 +1739,31 @@ function NewMeasurementEditor({
   const measurementSections = measurementSectionsForGarment(garmentName, orderedFields);
 
   return (
-    <div className="mt-4">
+    <div
+      className="mt-4"
+      data-testid="measurement-input-navigation"
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement) || event.target.type === 'checkbox') return;
+
+        const inputs = Array.from(
+          event.currentTarget.querySelectorAll<HTMLInputElement>('input:not([type="checkbox"]):not([disabled])'),
+        );
+        const currentIndex = inputs.indexOf(event.target);
+
+        if (currentIndex < 0) return;
+
+        event.preventDefault();
+        const nextInput = inputs[currentIndex + 1];
+
+        if (nextInput) {
+          nextInput.focus();
+          nextInput.select();
+          return;
+        }
+
+        onComplete?.();
+      }}
+    >
 
       <section className="mt-4 rounded-lg border border-brand-200 bg-brand-50 p-4" data-testid="adaptive-measurement-guidance">
         <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Measurements based on final style</p>

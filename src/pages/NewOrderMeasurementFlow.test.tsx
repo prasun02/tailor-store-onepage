@@ -49,6 +49,27 @@ const mocks = vi.hoisted(() => ({
       updated_at: '2026-07-01T00:00:00.000Z',
       deleted_at: null,
     },
+    {
+      id: 'measurement-chest',
+      shop_id: 'shop-1',
+      garment_type_id: 'garment-shirt',
+      label: 'Chest',
+      label_bn: null,
+      field_key: 'chest',
+      field_type: 'number',
+      unit: 'inch',
+      placeholder: null,
+      help_text: null,
+      minimum_value: 0,
+      maximum_value: 120,
+      step_value: 0.25,
+      is_required: true,
+      sort_order: 2,
+      is_active: true,
+      created_at: '2026-07-01T00:00:00.000Z',
+      updated_at: '2026-07-01T00:00:00.000Z',
+      deleted_at: null,
+    },
   ] satisfies MeasurementField[],
 }));
 
@@ -231,6 +252,49 @@ describe('New order style, measurement, and fabric flow', () => {
     expect(screen.getByLabelText(/^Shirt length/i)).toHaveAttribute('placeholder', 'Enter shirt length in cm');
     expect(screen.getAllByText('cm').length).toBeGreaterThan(0);
     expect(screen.getByText('Measurement unit changed. Existing values converted to centimeters.')).toBeInTheDocument();
+  });
+
+  it('moves Enter through measurement inputs and calls the section transition after the last input', async () => {
+    const user = userEvent.setup();
+    const onMeasurementComplete = vi.fn();
+
+    function KeyboardHarness() {
+      const [items, setItems] = useState<OrderItemFormValues[]>([item()]);
+
+      return (
+        <MemoryRouter>
+          <MeasurementStep
+            customerId="customer-1"
+            items={items}
+            garments={garments}
+            measurements={measurements}
+            defaultUnit="inch"
+            errors={{}}
+            onMeasurementComplete={onMeasurementComplete}
+            onUpdateItem={(itemId, patch) => setItems((current) => current.map((entry) => (entry.id === itemId ? { ...entry, ...patch } : entry)))}
+          />
+        </MemoryRouter>
+      );
+    }
+
+    render(<KeyboardHarness />);
+
+    const navigationRegion = screen.getByTestId('measurement-input-navigation');
+    const measurementInputs = within(navigationRegion).getAllByRole('spinbutton');
+    const firstInput = measurementInputs[0];
+    const secondInput = measurementInputs[1];
+    const lastInput = measurementInputs[measurementInputs.length - 1];
+
+    if (!firstInput || !secondInput || !lastInput) throw new Error('Expected multiple ordered measurement inputs.');
+
+    firstInput.focus();
+    await user.keyboard('{Enter}');
+    expect(secondInput).toHaveFocus();
+    expect(onMeasurementComplete).not.toHaveBeenCalled();
+
+    lastInput.focus();
+    await user.keyboard('{Enter}');
+    expect(onMeasurementComplete).toHaveBeenCalledOnce();
   });
 
   it('converts a previous measurement for display and explains the source and target units', () => {
@@ -446,4 +510,3 @@ describe('New order style, measurement, and fabric flow', () => {
     expect(screen.getByText('Due')).toBeInTheDocument();
   });
 });
-

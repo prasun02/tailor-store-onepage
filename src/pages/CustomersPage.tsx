@@ -37,9 +37,9 @@ export function CustomersPage() {
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
             <UsersRound aria-hidden="true" className="h-6 w-6" />
           </div>
-          <h1 className="text-2xl font-semibold text-slate-950">Customers</h1>
+          <h1 className="text-2xl font-semibold text-slate-950">Total Customers</h1>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
-            Search customer records by name, phone, or customer code. Active customers are shown by default.
+            Search customer records by customer ID/mobile, name, phone, or customer code. Active customers are shown by default.
           </p>
         </div>
         {canCreate ? (

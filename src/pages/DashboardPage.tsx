@@ -31,6 +31,7 @@ type DashboardCard = {
   caption: string;
   icon: LucideIcon;
   tone: CardTone;
+  to?: string;
 };
 
 const detailKeyByCard: Partial<Record<DashboardCardKey, DashboardDetailKey>> = {
@@ -57,7 +58,7 @@ export function DashboardPage() {
     { key: 'production-active', title: 'Production Due', value: metrics.productionActive, caption: metrics.overdueOrders + ' overdue', icon: Activity, tone: metrics.overdueOrders > 0 ? 'red' : 'slate' },
     { key: 'due-payments', title: 'Due Payments', value: metrics.duePaymentOrders, caption: formatCurrency(metrics.totalDueAmount), icon: WalletCards, tone: 'amber' },
     { key: 'monthly-sales', title: 'Monthly Sales', value: formatCurrency(metrics.monthlySalesAmount), caption: metrics.completedThisMonth + ' completed orders', icon: TrendingUp, tone: 'green' },
-    { key: 'customers', title: 'Total Customers', value: metrics.customerCount, caption: 'Active customer records', icon: UserRound, tone: 'blue' },
+    { key: 'customers', title: 'Total Customers', value: metrics.customerCount, caption: 'Active customer records', icon: UserRound, tone: 'blue', to: '/customers' },
     { key: 'total-orders', title: 'Total Orders', value: metrics.totalOrders, caption: metrics.pendingOrders + ' pending orders', icon: ClipboardList, tone: 'slate' },
   ] : [];
 
@@ -135,22 +136,33 @@ function MetricCard({ card, selected, onSelect }: { card: DashboardCard; selecte
     slate: 'bg-slate-100 text-brand-800',
   };
 
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onSelect}
-      className={cn(
-        'min-h-24 border bg-white p-3 text-left transition hover:border-brand-500 hover:bg-slate-50 focus:outline-none focus:ring-1 focus:ring-brand-500',
-        selected ? 'border-brand-700 border-l-4 bg-brand-50' : 'border-[var(--panel-border)]',
-      )}
-    >
+  const content = (
+    <>
       <span className={cn('flex h-7 w-7 items-center justify-center border border-current/10', tones[card.tone])}>
         <Icon aria-hidden="true" className="h-5 w-5" />
       </span>
       <span className="mt-2 block text-[0.68rem] font-semibold uppercase tracking-wide text-slate-500">{card.title}</span>
       <span className="mt-0.5 block text-xl font-bold text-slate-950">{card.value}</span>
       <span className="mt-0.5 block text-xs font-medium text-slate-600">{card.caption}</span>
+    </>
+  );
+  const className = cn(
+    'block min-h-24 border bg-white p-3 text-left transition hover:border-brand-500 hover:bg-slate-50 focus:outline-none focus:ring-1 focus:ring-brand-500',
+    selected ? 'border-brand-700 border-l-4 bg-brand-50' : 'border-[var(--panel-border)]',
+  );
+
+  if (card.to) {
+    return <Link to={card.to} className={className}>{content}</Link>;
+  }
+
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={className}
+    >
+      {content}
     </button>
   );
 }

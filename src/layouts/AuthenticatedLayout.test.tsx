@@ -48,12 +48,13 @@ vi.mock('../components/GlobalOrderSearch', () => ({
   GlobalOrderSearch: () => <input type="search" aria-label="Global order search" placeholder="Search token, customer, mobile, order no" />,
 }));
 
-function renderLayout() {
+function renderLayout(initialEntry = '/') {
   render(
-    <MemoryRouter initialEntries={['/']}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
         <Route element={<AuthenticatedLayout />}>
           <Route path="/" element={<div>Workspace content</div>} />
+          <Route path="/customers/*" element={<div>Customer workspace</div>} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -88,10 +89,28 @@ describe('AuthenticatedLayout branding', () => {
     expect(screen.getAllByRole('link', { name: /^home$/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /new order/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /ready product/i }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: /total customers/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^orders$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /payments/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /reports/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /settings/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /dashboard/i })).not.toBeInTheDocument();
+  });
+
+  it('shows Total Customers for owners and links it to the customer list', () => {
+    renderLayout();
+
+    const customerLinks = screen.getAllByRole('link', { name: /total customers/i });
+    expect(customerLinks.length).toBeGreaterThan(0);
+    expect(customerLinks[0]).toHaveAttribute('href', '/customers');
+  });
+
+  it('marks Total Customers active for customer list and nested customer routes', () => {
+    renderLayout('/customers/customer-1');
+
+    for (const customerLink of screen.getAllByRole('link', { name: /total customers/i })) {
+      expect(customerLink).toHaveClass('bg-white');
+      expect(customerLink).toHaveAttribute('aria-current', 'page');
+    }
   });
 });

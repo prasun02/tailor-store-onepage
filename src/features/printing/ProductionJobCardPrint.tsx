@@ -17,7 +17,7 @@ export function ProductionJobCardPrint({ detail, shop }: ProductionJobCardPrintP
 
   return (
     <section
-      className="print-document print-sheet print-sheet--a4 production-copy"
+      className="print-document print-sheet print-sheet--a4 print-a4 production-copy"
       data-testid="production-copy"
       data-print-copy="production-job-card"
       data-a4-page-count="1"

@@ -16,8 +16,8 @@ type ReportColumn = { key: string; label: string; align?: 'right' | 'left' };
 type ReportRow = Record<string, string | number>;
 
 const reportOptions: Array<{ key: ReportKey; label: string; description: string }> = [
-  { key: 'due', label: 'Total Due Report', description: 'Customer and order balances with delivery dates.' },
-  { key: 'financial', label: 'Financial Report', description: 'Sales, receipts, discounts, and outstanding amounts.' },
+  { key: 'due', label: 'Total Due Customer Wise', description: 'Outstanding balance grouped by customer ID/mobile.' },
+  { key: 'financial', label: 'Total Financial Report', description: 'Sales, receipts, discounts, and outstanding amounts.' },
   { key: 'production-due', label: 'Production Due List', description: 'Not-ready work grouped by status, worker, and deadline.' },
   { key: 'ready', label: 'Ready Production Report', description: 'Ready garments awaiting delivery and any due payment.' },
   { key: 'orders', label: 'Total Order List', description: 'All orders in the selected order-date period.' },
@@ -132,7 +132,20 @@ function Summary({ label, value }: { label: string; value: string }) {
 
 function buildReport(reportKey: ReportKey, orders: OrderListItem[], productionItems: ProductionItem[], from: string, to: string): { columns: ReportColumn[]; rows: ReportRow[] } {
   if (reportKey === 'due') {
-    return { columns: columns(['Order No', 'Customer', 'Mobile', 'Due Amount', 'Delivery Date', 'Status'], ['Due Amount']), rows: orders.filter((order) => order.dueAmount > 0).map((order) => ({ 'Order No': order.order_number, Customer: order.customer?.name ?? 'Unknown', Mobile: order.customer?.phone ?? 'Not set', 'Due Amount': formatCurrency(order.dueAmount), 'Delivery Date': formatDate(order.delivery_date), Status: label(order.overall_status) })) };
+    const customerDue = new Map<string, { customer: string; mobile: string; orders: number; due: number; latestDelivery: string | null }>();
+    for (const order of orders.filter((candidate) => candidate.dueAmount > 0)) {
+      const mobile = order.customer?.phone ?? 'Not set';
+      const key = order.customer?.id ?? mobile;
+      const current = customerDue.get(key) ?? { customer: order.customer?.name ?? 'Unknown', mobile, orders: 0, due: 0, latestDelivery: null };
+      current.orders += 1;
+      current.due += Number(order.dueAmount);
+      if (!current.latestDelivery || (order.delivery_date && order.delivery_date > current.latestDelivery)) current.latestDelivery = order.delivery_date;
+      customerDue.set(key, current);
+    }
+    return {
+      columns: columns(['Customer', 'Customer ID / Mobile', 'Due Orders', 'Total Due', 'Latest Delivery'], ['Due Orders', 'Total Due']),
+      rows: Array.from(customerDue.values()).map((entry) => ({ Customer: entry.customer, 'Customer ID / Mobile': entry.mobile, 'Due Orders': entry.orders, 'Total Due': formatCurrency(entry.due), 'Latest Delivery': formatDate(entry.latestDelivery) })),
+    };
   }
   if (reportKey === 'financial') {
     return { columns: columns(['Order No', 'Customer', 'Total', 'Discount', 'Received', 'Due', 'Status'], ['Total', 'Discount', 'Received', 'Due']), rows: orders.map((order) => ({ 'Order No': order.order_number, Customer: order.customer?.name ?? 'Unknown', Total: formatCurrency(order.total_amount), Discount: formatCurrency(order.discount_amount), Received: formatCurrency(order.totalPaid), Due: formatCurrency(order.dueAmount), Status: label(order.paymentState) })) };

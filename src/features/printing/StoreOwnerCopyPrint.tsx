@@ -28,7 +28,7 @@ export function StoreOwnerCopyPrint({ detail, shop, printedBy = 'Current user', 
 
   return (
     <section
-      className="print-document print-sheet print-sheet--a4 store-copy"
+      className="print-document print-sheet print-sheet--a4 print-a4 store-copy"
       data-testid="store-copy"
       data-print-copy="store-owner"
       data-a4-page-count="1"

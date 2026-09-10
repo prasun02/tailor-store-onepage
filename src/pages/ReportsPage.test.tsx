@@ -18,6 +18,7 @@ describe('ReportsPage', () => {
     }
     expect(screen.getByRole('button', { name: /export csv/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /print report/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Total Due Report' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Total Due Customer Wise' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Total Financial Report' })).toBeInTheDocument();
   });
 });

@@ -124,11 +124,12 @@ const detail: OrderDetail = {
 };
 
 describe('print copies', () => {
-  it('renders a one-page A4 customer token with design, payment, and delivery but no measurements', () => {
+  it('renders a compact one-page customer token with design, payment, and delivery but no measurements', () => {
     render(<CustomerTokenPrint detail={detail} shop={shop} />);
 
     expect(screen.getByTestId('customer-token-copy')).toBeInTheDocument();
-    expect(screen.getByTestId('customer-token-copy')).toHaveAttribute('data-a4-page-count', '1');
+    expect(screen.getByTestId('customer-token-copy')).toHaveAttribute('data-token-page-count', '1');
+    expect(screen.getByTestId('customer-token-copy')).toHaveClass('print-token');
     expect(screen.getByText('Customer Agreement / Order Sheet')).toBeInTheDocument();
     expect(screen.getByText('Garment & Design Summary')).toBeInTheDocument();
     expect(screen.getByText('Delivery Agreement')).toBeInTheDocument();
@@ -225,7 +226,7 @@ describe('print copies', () => {
     expect(container.querySelectorAll('.print-page')).toHaveLength(3);
     expect(Array.from(container.querySelectorAll('.print-page')).map((page) => page.getAttribute('data-print-page'))).toEqual(['1', '2', '3']);
     expect(screen.getByTestId('customer-token-copy')).toBeInTheDocument();
-    expect(screen.getByTestId('customer-token-copy')).toHaveAttribute('data-a4-page-count', '1');
+    expect(screen.getByTestId('customer-token-copy')).toHaveAttribute('data-token-page-count', '1');
 
     expect(screen.getByTestId('production-copy')).toBeInTheDocument();
     expect(screen.getByTestId('production-copy')).toHaveAttribute('data-a4-page-count', '1');
@@ -259,5 +260,4 @@ describe('print copies', () => {
     expect(screen.getByText('Skipped')).toBeInTheDocument();
   });
 });
-
 

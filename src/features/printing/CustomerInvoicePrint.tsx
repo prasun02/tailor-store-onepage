@@ -18,7 +18,7 @@ export function CustomerInvoicePrint({ detail, shop }: { detail: OrderDetail; sh
   const totalPaid = completedPaymentTotal(detail);
 
   return (
-    <section className="print-document print-sheet print-sheet--a4 invoice-copy" data-testid="customer-invoice" data-a4-page-count="1">
+    <section className="print-document print-sheet print-sheet--a4 print-a4 invoice-copy" data-testid="customer-invoice" data-a4-page-count="1">
       <PrintHeader shop={brand} title="Customer Invoice" subtitle="Tailoring order and payment invoice" orderNumber={order.order_number} />
 
       <div className="print-section print-meta-grid">

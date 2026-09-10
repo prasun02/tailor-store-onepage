@@ -117,7 +117,7 @@ export function CustomersPage() {
               <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Phone</th>
+                  <th className="px-4 py-3">Customer ID / Mobile</th>
                   <th className="px-4 py-3">Latest order</th>
                   <th className="px-4 py-3">Upcoming delivery</th>
                   <th className="px-4 py-3 text-right">Outstanding</th>
@@ -193,7 +193,7 @@ function CustomerCard({ customer }: { customer: CustomerListItem }) {
         <CustomerStatus customer={customer} />
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-        <SummaryItem label="Phone" value={customer.phone ?? 'No phone'} />
+        <SummaryItem label="Customer ID / Mobile" value={customer.phone ?? 'No mobile'} />
         <SummaryItem label="Created" value={formatDate(customer.created_at)} />
         <SummaryItem label="Latest order" value={customer.latestOrder?.order_number ?? 'No orders'} />
         <SummaryItem label="Upcoming" value={customer.upcomingDelivery ? formatDate(customer.upcomingDelivery.delivery_date) : 'Not scheduled'} />

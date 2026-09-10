@@ -21,10 +21,10 @@ export function CustomerTokenPrint({ detail, shop }: CustomerTokenPrintProps) {
 
   return (
     <section
-      className="print-document print-sheet print-sheet--a4 customer-token"
+      className="print-document print-sheet print-token customer-token"
       data-testid="customer-token-copy"
       data-print-copy="customer-agreement"
-      data-a4-page-count="1"
+      data-token-page-count="1"
     >
       <PrintHeader
         shop={brand}

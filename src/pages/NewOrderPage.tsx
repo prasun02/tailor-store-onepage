@@ -1772,7 +1772,7 @@ function NewMeasurementEditor({
           <p className="mt-1 text-sm font-medium text-slate-700">Profile: {designModel.measurementProfile.replace(/_/g, ' ')}</p>
         ) : null}
         <ul className="mt-2 grid gap-1 text-sm leading-6 text-slate-700">
-          {guidance.notes.map((note) => <li key={note}> {note}</li>)}
+          {guidance.notes.map((note) => <li key={note}>• {note}</li>)}
         </ul>
       </section>
 

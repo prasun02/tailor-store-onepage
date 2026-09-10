@@ -24,6 +24,28 @@
   box-shadow: 0 8px 30px rgba(15, 23, 42, 0.12);
 }
 
+.print-a4 {
+  width: 210mm;
+  min-height: 297mm;
+}
+
+.print-token {
+  width: 140mm;
+  min-height: 0;
+  max-width: 140mm;
+  padding: 6mm;
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.print-only { display: none; }
+
+.print-compact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.22rem;
+}
+
 .print-sheet--a4 {
   font-size: 9.5px;
   line-height: 1.28;
@@ -333,6 +355,10 @@
 }
 
 @media print {
+  @page token {
+    size: 148mm 210mm;
+    margin: 0;
+  }
   @page {
     size: A4 portrait;
     margin: 0;
@@ -342,6 +368,8 @@
   .print-toolbar {
     display: none !important;
   }
+
+  .print-only { display: block !important; }
 
   html,
   body {
@@ -375,6 +403,16 @@
     padding: 7mm;
     border: 0;
     box-shadow: none;
+  }
+
+  .print-token {
+    page: token;
+    width: 148mm;
+    height: 210mm;
+    min-height: 210mm;
+    max-width: none;
+    padding: 6mm;
+    font-size: 10px;
   }
 
   .print-section,
